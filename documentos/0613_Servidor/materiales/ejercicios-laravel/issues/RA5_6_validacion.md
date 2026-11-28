@@ -3,7 +3,7 @@
 
 > **Para el profesorado.** Este documento contiene cinco _issues_: el **principal** y cuatro **_sub-issues_**. Cada uno empieza en un encabezado `## Issue …` y termina justo antes del siguiente. Copia cada sección en su _issue_ del repositorio del grupo, con el texto del encabezado como título. Crea los cuatro _sub-issues_ desde el principal, con **Create sub-issue**, y asigna cada uno al integrante que hizo el controlador de esa tabla en 5.5. El principal lo resuelve un solo integrante, y se fusiona antes de que empiecen los demás.
 >
-> Todos comparten un único test, [RA5_6_ValidacionTest.php](https://raw.githubusercontent.com/2DAW-CarlosIII/marcapersonalFP_REA/master/documentos/0613_Servidor/materiales/ejercicios-laravel/issues/RA5_6_ValidacionTest.php). Cada _issue_ ejecuta solo sus tests, con `--group`; cuando todo esté fusionado, el test completo debe pasar en `main`.
+> Todos comparten un único test, [RA5_6_ValidacionTest.php](https://raw.githubusercontent.com/2DAW-CarlosIII/marcapersonalFP_REA/master/documentos/0613_Servidor/materiales/ejercicios-laravel/issues/RA5_6_ValidacionTest.php). Cada _issue_ ejecuta solo sus tests, con `--group`. Todos se fusionan en la rama `RA5_6` del repositorio del grupo, que crea quien empieza el principal, y llegan juntos a `main` en un último _pull request_, en el que el test completo debe pasar.
 
 ---
 
@@ -16,15 +16,25 @@ En el apartado [5.6. Formularios, datos de entrada, validación y redirecciones]
 
 ### Cómo organizaros
 
-Este _issue_ lo resuelve **un solo integrante**, el que tenga asignado. Crea la rama a partir de la última versión de `main`:
+Este _issue_ lo resuelve **un solo integrante**, el que tenga asignado.
+
+**La rama del apartado.** Todo el trabajo de este _issue_ y de sus _sub-issues_ se reúne primero en la rama `RA5_6` del repositorio del grupo, y llega a `main` al final, de una vez. Antes de empezar, créala a partir de `main`: en _GitHub_, con el selector de ramas del repositorio del grupo, o desde tu terminal:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_6
+git fetch upstream
+git push upstream upstream/main:refs/heads/RA5_6
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. **Los _sub-issues_ no empiezan hasta entonces**: cuando se fusione, cada integrante actualiza su _fork_ (`git switch main` y `git pull upstream main`) y crea la rama de su _sub-issue_.
+Después, crea tu rama a partir de la última versión de `RA5_6`:
+
+```bash
+git fetch upstream
+git switch --no-track -c RA5_6 upstream/RA5_6
+```
+
+`--no-track` evita que un `git push` sin más suba tus cambios directamente a la rama del grupo: súbelos a tu _fork_, como siempre, con `git push -u origin` y el nombre de tu rama.
+
+Al abrir el _pull request_, elige como rama base **`RA5_6`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. **Los _sub-issues_ no empiezan hasta entonces.**
 
 ### Tareas
 
@@ -88,14 +98,30 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ (5.1, "Probar un _pull request_ localmente") y ejecuta el test.
+1. Comprueba que la rama base del _pull request_ es `RA5_6`, y no `main`. Después, descarga su rama (5.1, "Probar un _pull request_ localmente") y ejecuta el test.
 2. Revisa el código:
     - ¿El bloque `@session` está en `components/layout.blade.php`, y no repetido en cada vista?
     - ¿Se ha borrado la ruta `/prueba-mensaje`?
     - ¿El aspecto del mensaje encaja con la plantilla?
 3. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, actualizad todos vuestro _fork_ para empezar los _sub-issues_. Este _issue_ no se cierra todavía: queda abierto hasta que se resuelvan sus cuatro _sub-issues_.
+Cuando el _pull request_ esté fusionado en `RA5_6`, empiezan los _sub-issues_. Este _issue_ no se cierra todavía: queda abierto hasta que sus cuatro _sub-issues_ lleguen a `main`.
+
+### Al final: de `RA5_6` a `main`
+
+Cuando los cuatro _sub-issues_ estén fusionados en `RA5_6`, el apartado está completo. Uno de vosotros abre en el repositorio del grupo un _pull request_ de `RA5_6` a `main`:
+
+- **Su comprobación automática** ejecuta el test completo, el de los cinco _issues_, y los de los _issues_ anteriores. No cuenta para la nota de nadie: comprueba que todo funciona junto.
+- **Lo revisa todo el grupo.** Cada uno comprueba en la pestaña **Checks** que el test completo pasa (`Tests: 34 passed`), y en el navegador, que su parte sigue funcionando.
+- **Se fusiona** en cuanto esté aprobado. Después, cerrad este _issue_, y cada integrante actualiza su _fork_ (`git switch main` y `git pull upstream main`).
+
+Para comprobar el test completo en local antes de abrirlo:
+
+```bash
+git fetch upstream
+git switch --detach upstream/RA5_6
+php artisan test --filter=RA5_6_ValidacionTest
+```
 
 ---
 
@@ -105,15 +131,14 @@ En este _sub-issue_ das a las evidencias sus formularios de alta y edición, con
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_6`. Crea tu rama a partir de la última versión de `RA5_6`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_6_evidencias
+git fetch upstream
+git switch --no-track -c RA5_6_evidencias upstream/RA5_6
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado.
+Súbela a tu _fork_ con `git push -u origin RA5_6_evidencias`. Al abrir el _pull request_, elige como rama base **`RA5_6`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado.
 
 ### Tareas
 
@@ -184,7 +209,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y los de los _issues_ de 5.3 y 5.5.
+1. Comprueba que la rama base del _pull request_ es `RA5_6`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y los de los _issues_ de 5.3 y 5.5.
 2. Prueba los formularios en el navegador:
     - Envía el alta vacía: cada campo debe mostrar su error en español.
     - Envíala con la descripción escrita y una dirección incorrecta: la descripción debe seguir ahí.
@@ -196,7 +221,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
     - ¿Los dos formularios repiten mucho código? ¿Convendría un componente?
 4. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_6`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -206,15 +231,14 @@ En este _sub-issue_ das a las familias profesionales sus formularios de alta y e
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_6`. Crea tu rama a partir de la última versión de `RA5_6`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_6_familias-profesionales
+git fetch upstream
+git switch --no-track -c RA5_6_familias-profesionales upstream/RA5_6
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado.
+Súbela a tu _fork_ con `git push -u origin RA5_6_familias-profesionales`. Al abrir el _pull request_, elige como rama base **`RA5_6`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado.
 
 ### Tareas
 
@@ -276,7 +300,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y el del _issue_ de 5.5.
+1. Comprueba que la rama base del _pull request_ es `RA5_6`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y el del _issue_ de 5.5.
 2. Prueba los formularios en el navegador:
     - Envía el alta vacía: el código y el nombre deben mostrar su error en español, y la descripción no.
     - Envía un código con espacios: debe rechazarlo, conservando lo escrito.
@@ -288,7 +312,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
     - ¿Los dos formularios repiten mucho código? ¿Convendría un componente?
 4. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_6`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -298,15 +322,14 @@ En este _sub-issue_ das a los ciclos formativos sus formularios de alta y edici�
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_6`. Crea tu rama a partir de la última versión de `RA5_6`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_6_ciclos-formativos
+git fetch upstream
+git switch --no-track -c RA5_6_ciclos-formativos upstream/RA5_6
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado.
+Súbela a tu _fork_ con `git push -u origin RA5_6_ciclos-formativos`. Al abrir el _pull request_, elige como rama base **`RA5_6`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado.
 
 ### Tareas
 
@@ -372,7 +395,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y el del _issue_ de 5.5.
+1. Comprueba que la rama base del _pull request_ es `RA5_6`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y el del _issue_ de 5.5.
 2. Prueba los formularios en el navegador:
     - Envía el alta vacía: cada campo obligatorio debe mostrar su error en español.
     - Con las herramientas de desarrollo, cambia el `value` de una opción del grado por `master` y envía el formulario: debe rechazarlo con el mensaje del grado.
@@ -384,7 +407,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
     - ¿Los dos formularios repiten mucho código? ¿Convendría un componente?
 4. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_6`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -394,15 +417,14 @@ En este _sub-issue_ das a los módulos formativos sus formularios de alta y edic
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_6`. Crea tu rama a partir de la última versión de `RA5_6`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_6_modulos-formativos
+git fetch upstream
+git switch --no-track -c RA5_6_modulos-formativos upstream/RA5_6
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado.
+Súbela a tu _fork_ con `git push -u origin RA5_6_modulos-formativos`. Al abrir el _pull request_, elige como rama base **`RA5_6`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado.
 
 ### Tareas
 
@@ -473,7 +495,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y el del _issue_ de 5.5.
+1. Comprueba que la rama base del _pull request_ es `RA5_6`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y el del _issue_ de 5.5.
 2. Prueba los formularios en el navegador:
     - Abre el alta: el centro debe estar ya escrito, el de la configuración.
     - Envía el alta vacía: cada campo obligatorio debe mostrar su error en español, y el curso, el centro y la descripción no.
@@ -487,11 +509,5 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
     - ¿Los dos formularios repiten mucho código? ¿Convendría un componente?
 4. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo. Cuando lo estén los cuatro, cerrad también el _issue_ principal y comprobad en `main` que el test completo pasa:
-
-```bash
-php artisan test --filter=RA5_6_ValidacionTest
-```
-
-Si todo está bien: `Tests: 34 passed`.
+Cuando el _pull request_ esté fusionado en `RA5_6`, este _sub-issue_ queda resuelto: ciérralo. Cuando lo estén los cuatro, llevad `RA5_6` a `main` como se explica al final del _issue_ principal.
 <!-- {% endraw %} -->

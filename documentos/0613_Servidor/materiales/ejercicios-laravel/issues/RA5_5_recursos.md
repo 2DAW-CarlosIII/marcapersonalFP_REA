@@ -3,7 +3,7 @@
 
 > **Para el profesorado.** Este documento contiene cinco _issues_: el **principal** y cuatro **_sub-issues_**. Cada uno empieza en un encabezado `## Issue …` y termina justo antes del siguiente. Copia cada sección en su _issue_ del repositorio del grupo, con el texto del encabezado como título. Crea los cuatro _sub-issues_ desde el principal, con **Create sub-issue**, y asigna cada uno a un integrante. El principal lo resuelve un solo integrante, y se fusiona antes de que empiecen los demás.
 >
-> Todos comparten un único test, [RA5_5_RecursosTest.php](https://raw.githubusercontent.com/2DAW-CarlosIII/marcapersonalFP_REA/master/documentos/0613_Servidor/materiales/ejercicios-laravel/issues/RA5_5_RecursosTest.php). Cada _issue_ ejecuta solo sus tests, con `--group`; cuando todo esté fusionado, el test completo debe pasar en `main`.
+> Todos comparten un único test, [RA5_5_RecursosTest.php](https://raw.githubusercontent.com/2DAW-CarlosIII/marcapersonalFP_REA/master/documentos/0613_Servidor/materiales/ejercicios-laravel/issues/RA5_5_RecursosTest.php). Cada _issue_ ejecuta solo sus tests, con `--group`. Todos se fusionan en la rama `RA5_5` del repositorio del grupo, que crea quien empieza el principal, y llegan juntos a `main` en un último _pull request_, en el que el test completo debe pasar.
 
 ---
 
@@ -16,15 +16,25 @@ En el apartado [5.5. Controladores](https://github.com/2DAW-CarlosIII/marcaperso
 
 ### Cómo organizaros
 
-Este _issue_ lo resuelve **un solo integrante**, el que tenga asignado. Crea la rama a partir de la última versión de `main`:
+Este _issue_ lo resuelve **un solo integrante**, el que tenga asignado.
+
+**La rama del apartado.** Todo el trabajo de este _issue_ y de sus _sub-issues_ se reúne primero en la rama `RA5_5` del repositorio del grupo, y llega a `main` al final, de una vez. Antes de empezar, créala a partir de `main`: en _GitHub_, con el selector de ramas del repositorio del grupo, o desde tu terminal:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_5
+git fetch upstream
+git push upstream upstream/main:refs/heads/RA5_5
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. **Los _sub-issues_ no empiezan hasta entonces**: cuando se fusione, cada integrante actualiza su _fork_ (`git switch main` y `git pull upstream main`) y crea la rama de su _sub-issue_.
+Después, crea tu rama a partir de la última versión de `RA5_5`:
+
+```bash
+git fetch upstream
+git switch --no-track -c RA5_5 upstream/RA5_5
+```
+
+`--no-track` evita que un `git push` sin más suba tus cambios directamente a la rama del grupo: súbelos a tu _fork_, como siempre, con `git push -u origin` y el nombre de tu rama.
+
+Al abrir el _pull request_, elige como rama base **`RA5_5`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. **Los _sub-issues_ no empiezan hasta entonces.**
 
 ### Tareas
 
@@ -67,7 +77,7 @@ En el detalle, las **claves ajenas** se muestran tal como están en los datos, s
 
 ```bash
 git switch RA5_5_recurso
-git pull upstream main
+git pull upstream RA5_5
 ```
 
 _Git_ marcará las líneas en conflicto en los ficheros afectados. Edítalos, deja las de todos, y termina con `git add`, `git commit` y `git push`.
@@ -89,13 +99,29 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ (5.1, "Probar un _pull request_ localmente") y ejecuta el test.
+1. Comprueba que la rama base del _pull request_ es `RA5_5`, y no `main`. Después, descarga su rama (5.1, "Probar un _pull request_ localmente") y ejecuta el test.
 2. Ejecuta `php artisan route:list --except-vendor` y comprueba la acción de la portada y la del perfil.
 3. Pide `/`, `/perfil` y `/perfil/3`: deben responder igual que antes.
 4. Revisa el código: ¿los dos controladores son invocables, con un único método `__invoke()`? ¿Queda en `routes/web.php` alguna función que debería estar en un controlador?
 5. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, actualizad todos vuestro _fork_ para empezar los _sub-issues_. Este _issue_ no se cierra todavía: queda abierto hasta que se resuelvan sus cuatro _sub-issues_.
+Cuando el _pull request_ esté fusionado en `RA5_5`, empiezan los _sub-issues_. Este _issue_ no se cierra todavía: queda abierto hasta que sus cuatro _sub-issues_ lleguen a `main`.
+
+### Al final: de `RA5_5` a `main`
+
+Cuando los cuatro _sub-issues_ estén fusionados en `RA5_5`, el apartado está completo. Uno de vosotros abre en el repositorio del grupo un _pull request_ de `RA5_5` a `main`:
+
+- **Su comprobación automática** ejecuta el test completo, el de los cinco _issues_, y los de los _issues_ anteriores. No cuenta para la nota de nadie: comprueba que todo funciona junto.
+- **Lo revisa todo el grupo.** Cada uno comprueba en la pestaña **Checks** que el test completo pasa (`Tests: 26 passed`), y en el navegador, que su parte sigue funcionando.
+- **Se fusiona** en cuanto esté aprobado. Después, cerrad este _issue_, y cada integrante actualiza su _fork_ (`git switch main` y `git pull upstream main`).
+
+Para comprobar el test completo en local antes de abrirlo:
+
+```bash
+git fetch upstream
+git switch --detach upstream/RA5_5
+php artisan test --filter=RA5_5_RecursosTest
+```
 
 ---
 
@@ -105,15 +131,14 @@ Las evidencias ya tienen sus rutas (_issue_ de 5.3) y sus vistas (5.4). En este 
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_5`. Crea tu rama a partir de la última versión de `RA5_5`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_5_evidencias
+git fetch upstream
+git switch --no-track -c RA5_5_evidencias upstream/RA5_5
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. Lee en el _issue_ principal qué hacer si aparece un conflicto.
+Súbela a tu _fork_ con `git push -u origin RA5_5_evidencias`. Al abrir el _pull request_, elige como rama base **`RA5_5`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. Lee en el _issue_ principal qué hacer si aparece un conflicto.
 
 ### Tareas
 
@@ -174,7 +199,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y el test del _issue_ de 5.3.
+1. Comprueba que la rama base del _pull request_ es `RA5_5`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y el test del _issue_ de 5.3.
 2. Recorre el listado, el detalle de varias evidencias y la edición. Pide `/evidencias/show/8` y `/evidencias/show/abc`: los dos deben dar 404.
 3. Revisa el código:
     - ¿Queda en `routes/web.php` alguna ruta de las evidencias, aparte del `require`?
@@ -182,7 +207,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
     - ¿El listado usa un componente para cada evidencia, y `@class` para el estado?
 4. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_5`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -192,15 +217,14 @@ En este _sub-issue_ creas el controlador de la tabla `familias_profesionales` de
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_5`. Crea tu rama a partir de la última versión de `RA5_5`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_5_familias-profesionales
+git fetch upstream
+git switch --no-track -c RA5_5_familias-profesionales upstream/RA5_5
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. Lee en el _issue_ principal qué hacer si aparece un conflicto.
+Súbela a tu _fork_ con `git push -u origin RA5_5_familias-profesionales`. Al abrir el _pull request_, elige como rama base **`RA5_5`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. Lee en el _issue_ principal qué hacer si aparece un conflicto.
 
 ### Tareas
 
@@ -249,7 +273,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_.
+1. Comprueba que la rama base del _pull request_ es `RA5_5`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_.
 2. Recorre el listado y el detalle de varias familias. Pide `/familias-profesionales/show/26` y `/familias-profesionales/show/abc`: los dos deben dar 404, porque los `id` van del 0 al 25.
 3. Revisa el código:
     - ¿Los datos son exactamente los del _seeder_, sin familias de menos ni de más?
@@ -257,7 +281,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
     - ¿Las rutas están en su fichero, con `Route::controller()`?
 4. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_5`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -267,15 +291,14 @@ En este _sub-issue_ creas el controlador de la tabla `ciclos_formativos` del dia
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_5`. Crea tu rama a partir de la última versión de `RA5_5`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_5_ciclos-formativos
+git fetch upstream
+git switch --no-track -c RA5_5_ciclos-formativos upstream/RA5_5
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. Lee en el _issue_ principal qué hacer si aparece un conflicto.
+Súbela a tu _fork_ con `git push -u origin RA5_5_ciclos-formativos`. Al abrir el _pull request_, elige como rama base **`RA5_5`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. Lee en el _issue_ principal qué hacer si aparece un conflicto.
 
 ### Tareas
 
@@ -332,7 +355,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_.
+1. Comprueba que la rama base del _pull request_ es `RA5_5`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_.
 2. Recorre el listado y el detalle de varios ciclos, de los tres grados. Pide `/ciclos-formativos/show/9999` y `/ciclos-formativos/show/abc`: los dos deben dar 404.
 3. Revisa el código:
     - ¿Los datos son exactamente los del _seeder_?
@@ -340,7 +363,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
     - ¿El controlador comprueba que el ciclo existe antes de usarlo?
 4. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_5`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -350,15 +373,14 @@ En este _sub-issue_ creas el controlador de la tabla `modulos_formativos` del di
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_5`. Crea tu rama a partir de la última versión de `RA5_5`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_5_modulos-formativos
+git fetch upstream
+git switch --no-track -c RA5_5_modulos-formativos upstream/RA5_5
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. Lee en el _issue_ principal qué hacer si aparece un conflicto.
+Súbela a tu _fork_ con `git push -u origin RA5_5_modulos-formativos`. Al abrir el _pull request_, elige como rama base **`RA5_5`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. Lee en el _issue_ principal qué hacer si aparece un conflicto.
 
 ### Tareas
 
@@ -417,7 +439,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_.
+1. Comprueba que la rama base del _pull request_ es `RA5_5`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_.
 2. Recorre el listado y el detalle de varios módulos. Pide `/modulos-formativos/show/9999` y `/modulos-formativos/show/abc`: los dos deben dar 404.
 3. Revisa el código:
     - ¿Los datos son exactamente los del _seeder_?
@@ -425,11 +447,5 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
     - ¿El controlador comprueba que el módulo existe antes de usarlo?
 4. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo. Cuando lo estén los cuatro, cerrad también el _issue_ principal y comprobad en `main` que el test completo pasa:
-
-```bash
-php artisan test --filter=RA5_5_RecursosTest
-```
-
-Si todo está bien: `Tests: 26 passed`.
+Cuando el _pull request_ esté fusionado en `RA5_5`, este _sub-issue_ queda resuelto: ciérralo. Cuando lo estén los cuatro, llevad `RA5_5` a `main` como se explica al final del _issue_ principal.
 <!-- {% endraw %} -->

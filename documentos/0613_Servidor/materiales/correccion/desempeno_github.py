@@ -158,12 +158,15 @@ def leer_tests(ruta: Path) -> dict[str, float]:
     no es sobre 10, maximo). También vale repo (o repositorio) + numero (o pr) en lugar de la URL.
 
     Lee tal cual el notas_detalle.csv de recoger_notas.py: de sus filas, una por clase de test,
-    solo cuentan las de tipo "ejercicio" (las "anterior" son los tests de los issues anteriores).
+    solo cuentan las de tipo "ejercicio" (las "anterior" son los tests de los issues anteriores) y
+    con ejercicio (las de los PR de integración, RA5_x → main, no son de ningún estudiante).
     Si un PR tiene varias, por haberse corregido varias veces, cuenta la de fecha más reciente."""
     notas: dict[str, tuple[str, float]] = {}
     for fila in leer_csv_flexible(ruta):
         if fila.get('tipo') and fila['tipo'] != 'ejercicio':
             continue
+        if 'ejercicio' in fila and not fila['ejercicio']:
+            continue   # un PR de integración (RA5_x → main): no es de nadie
         url = columna(fila, 'pull_request_url', 'url', 'pr_url', 'pr')
         repo = columna(fila, 'repo', 'repositorio')
         numero = columna(fila, 'numero', 'number', 'pr')

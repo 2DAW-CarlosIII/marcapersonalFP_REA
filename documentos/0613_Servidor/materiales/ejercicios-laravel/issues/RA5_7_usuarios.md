@@ -5,7 +5,7 @@
 >
 > A diferencia de 5.5 y 5.6, **el principal lo hacen todos los integrantes**, como los _issues_ de 5.2 a 5.4: instalar _Breeze_ y recuperar lo que sobrescribe es una práctica que conviene que haga cada uno. El grupo fusiona uno y cierra los demás, y solo entonces empiezan los _sub-issues_.
 >
-> Todos comparten un único test, [RA5_7_UsuariosTest.php](https://raw.githubusercontent.com/2DAW-CarlosIII/marcapersonalFP_REA/master/documentos/0613_Servidor/materiales/ejercicios-laravel/issues/RA5_7_UsuariosTest.php). Cada _issue_ ejecuta solo sus tests, con `--group`; cuando todo esté fusionado, el test completo debe pasar en `main`.
+> Todos comparten un único test, [RA5_7_UsuariosTest.php](https://raw.githubusercontent.com/2DAW-CarlosIII/marcapersonalFP_REA/master/documentos/0613_Servidor/materiales/ejercicios-laravel/issues/RA5_7_UsuariosTest.php). Cada _issue_ ejecuta solo sus tests, con `--group`. Todos se fusionan en la rama `RA5_7` del repositorio del grupo, que crea quien empieza el principal, y llegan juntos a `main` en un último _pull request_, en el que el test completo debe pasar.
 
 ---
 
@@ -18,17 +18,27 @@ En el apartado [5.7. _Middleware_ y control de usuarios con _Breeze_](https://gi
 
 ### Cómo organizaros
 
-**Cada integrante del grupo hace todas las tareas** de este _issue_ en su _fork_, y abre su propio _pull request_ hacia el repositorio del grupo. Antes de empezar, crea la rama a partir de la última versión de `main`:
+**Cada integrante del grupo hace todas las tareas** de este _issue_ en su _fork_, y abre su propio _pull request_ hacia el repositorio del grupo.
+
+**La rama del apartado.** Todo el trabajo de este _issue_ y de sus _sub-issues_ se reúne primero en la rama `RA5_7` del repositorio del grupo, y llega a `main` al final, de una vez. Antes de empezar, el grupo elige a un integrante que la crea a partir de `main`: en _GitHub_, con el selector de ramas del repositorio del grupo, o desde su terminal:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_7
+git fetch upstream
+git push upstream upstream/main:refs/heads/RA5_7
 ```
 
-Cada _pull request_ lo revisa otro integrante del grupo, y cada uno revisa el de un compañero. Repartid las revisiones para que nadie se quede sin revisor.
+Después, cada integrante crea su rama a partir de la última versión de `RA5_7`:
 
-**Los _sub-issues_ no empiezan hasta que se fusione uno.** Cuando todos los _pull requests_ estén aprobados, el grupo elige uno y lo fusiona en `main`; los demás se cierran sin fusionar. Después, cada integrante actualiza su _fork_ (`git switch main` y `git pull upstream main`) y crea la rama de su _sub-issue_.
+```bash
+git fetch upstream
+git switch --no-track -c RA5_7 upstream/RA5_7
+```
+
+`--no-track` evita que un `git push` sin más suba tus cambios directamente a la rama del grupo: súbelos a tu _fork_, como siempre, con `git push -u origin` y el nombre de tu rama.
+
+Al abrir el _pull request_, elige como rama base **`RA5_7`**, no `main`. Cada _pull request_ lo revisa otro integrante del grupo, y cada uno revisa el de un compañero. Repartid las revisiones para que nadie se quede sin revisor.
+
+**Los _sub-issues_ no empiezan hasta que se fusione uno.** Cuando todos los _pull requests_ estén aprobados, el grupo elige uno y lo fusiona en `RA5_7`; los demás se cierran sin fusionar. Después, cada integrante crea la rama de su _sub-issue_.
 
 ### Tareas
 
@@ -142,7 +152,7 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 Cada integrante revisa el _pull request_ de un compañero:
 
-1. Descarga la rama del _pull request_ (5.1, "Probar un _pull request_ localmente"). _Breeze_ es una dependencia nueva: ejecuta `composer install`, `npm install` y `npm run build` antes que nada.
+1. Comprueba que la rama base del _pull request_ es `RA5_7`, y no `main`. Después, descarga su rama (5.1, "Probar un _pull request_ localmente"). _Breeze_ es una dependencia nueva: ejecuta `composer install`, `npm install` y `npm run build` antes que nada.
 2. Ejecuta los tests de este _issue_, los de los _issues_ anteriores y los de _Breeze_.
 3. Recorre el _ePortfolio_:
     - ¿La plantilla se ve igual que antes de instalar _Breeze_?
@@ -155,7 +165,23 @@ Cada integrante revisa el _pull request_ de un compañero:
     - ¿El botón "Salir" es un formulario `POST` con `@csrf`, y no un enlace?
 5. Deja en el _pull request_ un comentario con el resultado de los tests y lo que habría que mejorar, señalando cada línea con un comentario de revisión. Si todo está bien, apruébalo.
 
-Cuando los _pull requests_ de todos los integrantes estén aprobados, el grupo elige uno y lo fusiona en `main`; los demás se cierran sin fusionar. Después, actualizad todos vuestro _fork_ para empezar los _sub-issues_. Este _issue_ no se cierra todavía: queda abierto hasta que se resuelvan sus cuatro _sub-issues_.
+Cuando los _pull requests_ de todos los integrantes estén aprobados, el grupo elige uno y lo fusiona en `RA5_7`; los demás se cierran sin fusionar. Después, empiezan los _sub-issues_. Este _issue_ no se cierra todavía: queda abierto hasta que sus cuatro _sub-issues_ lleguen a `main`.
+
+### Al final: de `RA5_7` a `main`
+
+Cuando los cuatro _sub-issues_ estén fusionados en `RA5_7`, el apartado está completo. Uno de vosotros abre en el repositorio del grupo un _pull request_ de `RA5_7` a `main`:
+
+- **Su comprobación automática** ejecuta el test completo, el de los cinco _issues_, y los de los _issues_ anteriores. No cuenta para la nota de nadie: comprueba que todo funciona junto.
+- **Lo revisa todo el grupo.** Cada uno comprueba en la pestaña **Checks** que el test completo pasa (`Tests: 21 passed`), y en el navegador, que su parte sigue funcionando.
+- **Se fusiona** en cuanto esté aprobado. Después, cerrad este _issue_, y cada integrante actualiza su _fork_ (`git switch main` y `git pull upstream main`).
+
+Para comprobar el test completo en local antes de abrirlo:
+
+```bash
+git fetch upstream
+git switch --detach upstream/RA5_7
+php artisan test --filter=RA5_7_UsuariosTest
+```
 
 ---
 
@@ -165,15 +191,14 @@ En este _sub-issue_ proteges con el _middleware_ `auth` el alta y la edición de
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_7`. Crea tu rama a partir de la última versión de `RA5_7`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_7_evidencias
+git fetch upstream
+git switch --no-track -c RA5_7_evidencias upstream/RA5_7
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. Solo toca los ficheros de las evidencias: no debería haber conflictos.
+Súbela a tu _fork_ con `git push -u origin RA5_7_evidencias`. Al abrir el _pull request_, elige como rama base **`RA5_7`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. Solo toca los ficheros de las evidencias: no debería haber conflictos.
 
 ### Tareas
 
@@ -210,13 +235,13 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y los de los _issues_ de 5.3, 5.5 y 5.6.
+1. Comprueba que la rama base del _pull request_ es `RA5_7`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y los de los _issues_ de 5.3, 5.5 y 5.6.
 2. Sin sesión, pide `/evidencias/edit/3`: debes llegar al _login_. Entra: debes volver a la edición de la evidencia 3.
 3. Sin sesión, recorre el listado y un detalle: no debe haber enlaces al alta ni a la edición. Con sesión, sí.
 4. Revisa el código: ¿las cuatro rutas protegidas están en un único grupo con `auth`, y no protegidas una a una?
 5. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_7`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -226,15 +251,14 @@ En este _sub-issue_ proteges con el _middleware_ `auth` el alta y la edición de
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_7`. Crea tu rama a partir de la última versión de `RA5_7`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_7_familias-profesionales
+git fetch upstream
+git switch --no-track -c RA5_7_familias-profesionales upstream/RA5_7
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. Solo toca los ficheros de las familias profesionales: no debería haber conflictos.
+Súbela a tu _fork_ con `git push -u origin RA5_7_familias-profesionales`. Al abrir el _pull request_, elige como rama base **`RA5_7`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. Solo toca los ficheros de las familias profesionales: no debería haber conflictos.
 
 ### Tareas
 
@@ -267,13 +291,13 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y los de los _issues_ de 5.5 y 5.6.
+1. Comprueba que la rama base del _pull request_ es `RA5_7`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y los de los _issues_ de 5.5 y 5.6.
 2. Sin sesión, pide `/familias-profesionales/create`: debes llegar al _login_. Entra: debes volver al formulario de alta.
 3. Sin sesión, recorre el listado y un detalle: no debe haber enlaces al alta ni a la edición. Con sesión, sí.
 4. Revisa el código: ¿las cuatro rutas protegidas están en un único grupo con `auth`, y no protegidas una a una?
 5. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_7`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -283,15 +307,14 @@ En este _sub-issue_ proteges con el _middleware_ `auth` el alta y la edición de
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_7`. Crea tu rama a partir de la última versión de `RA5_7`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_7_ciclos-formativos
+git fetch upstream
+git switch --no-track -c RA5_7_ciclos-formativos upstream/RA5_7
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. Solo toca los ficheros de los ciclos formativos: no debería haber conflictos.
+Súbela a tu _fork_ con `git push -u origin RA5_7_ciclos-formativos`. Al abrir el _pull request_, elige como rama base **`RA5_7`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. Solo toca los ficheros de los ciclos formativos: no debería haber conflictos.
 
 ### Tareas
 
@@ -324,13 +347,13 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y los de los _issues_ de 5.5 y 5.6.
+1. Comprueba que la rama base del _pull request_ es `RA5_7`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y los de los _issues_ de 5.5 y 5.6.
 2. Sin sesión, pide `/ciclos-formativos/edit/5`: debes llegar al _login_. Entra: debes volver a la edición del ciclo 5.
 3. Sin sesión, recorre el listado y un detalle: no debe haber enlaces al alta ni a la edición. Con sesión, sí.
 4. Revisa el código: ¿las cuatro rutas protegidas están en un único grupo con `auth`, y no protegidas una a una?
 5. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo.
+Cuando el _pull request_ esté fusionado en `RA5_7`, este _sub-issue_ queda resuelto: ciérralo.
 
 ---
 
@@ -340,15 +363,14 @@ En este _sub-issue_ proteges con el _middleware_ `auth` el alta y la edición de
 
 ### Cómo organizaros
 
-Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado. Crea la rama a partir de la última versión de `main`:
+Lo resuelve el integrante que lo tenga asignado, cuando el _issue_ principal esté fusionado en `RA5_7`. Crea tu rama a partir de la última versión de `RA5_7`:
 
 ```bash
-git switch main
-git pull upstream main
-git switch -c RA5_7_modulos-formativos
+git fetch upstream
+git switch --no-track -c RA5_7_modulos-formativos upstream/RA5_7
 ```
 
-Su _pull request_ lo revisa otro integrante, y se fusiona en `main` en cuanto esté aprobado. Solo toca los ficheros de los módulos formativos: no debería haber conflictos.
+Súbela a tu _fork_ con `git push -u origin RA5_7_modulos-formativos`. Al abrir el _pull request_, elige como rama base **`RA5_7`**, no `main`. Lo revisa otro integrante, y se fusiona en cuanto esté aprobado. Solo toca los ficheros de los módulos formativos: no debería haber conflictos.
 
 ### Tareas
 
@@ -381,17 +403,11 @@ Al abrir tu _pull request_, el repositorio del grupo ejecuta en _GitHub_ estos m
 
 ### Revisión por un compañero
 
-1. Descarga la rama del _pull request_ y ejecuta los tests de este _issue_ y los de los _issues_ de 5.5 y 5.6.
+1. Comprueba que la rama base del _pull request_ es `RA5_7`, y no `main`. Después, descarga su rama y ejecuta los tests de este _issue_ y los de los _issues_ de 5.5 y 5.6.
 2. Sin sesión, pide `/modulos-formativos/create`: debes llegar al _login_. Entra: debes volver al formulario de alta.
 3. Sin sesión, recorre el listado y un detalle: no debe haber enlaces al alta ni a la edición. Con sesión, sí.
 4. Revisa el código: ¿las cuatro rutas protegidas están en un único grupo con `auth`, y no protegidas una a una?
 5. Deja en el _pull request_ un comentario con el resultado del test y lo que habría que mejorar. Si todo está bien, apruébalo.
 
-Cuando el _pull request_ esté fusionado, este _sub-issue_ queda resuelto: ciérralo. Cuando lo estén los cuatro, cerrad también el _issue_ principal y comprobad en `main` que el test completo pasa:
-
-```bash
-php artisan test --filter=RA5_7_UsuariosTest
-```
-
-Si todo está bien: `Tests: 21 passed`.
+Cuando el _pull request_ esté fusionado en `RA5_7`, este _sub-issue_ queda resuelto: ciérralo. Cuando lo estén los cuatro, llevad `RA5_7` a `main` como se explica al final del _issue_ principal.
 <!-- {% endraw %} -->

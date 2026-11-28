@@ -30,10 +30,13 @@ En cada _pull request_ que se abre, se reabre o recibe nuevos _commits_:
 | `RA5_2`, `RA5_3`, `RA5_4` | `RA5_2`, `RA5_3`, `RA5_4` | El test del _issue_ completo (`RA5_2_ConfiguracionTest`…) |
 | `RA5_5` | `RA5_5_principal` | `RA5_5_RecursosTest --group=principal` (igual en `RA5_6` y `RA5_7`, con `RA5_6_ValidacionTest` y `RA5_7_UsuariosTest`) |
 | `RA5_5_evidencias` | `RA5_5_evidencias` | `RA5_5_RecursosTest --group=evidencias` (igual con los otros tres recursos, y en `RA5_6_…` y `RA5_7_…`) |
+| `RA5_6` desde el repositorio del grupo (integración, hacia `main`) | ninguno | El test completo del apartado, sin `--group`, y los de los _issues_ anteriores: comprueba que todo funciona junto, pero no cuenta para la nota |
 | `RA5_8`, sin _issue_ | ninguno | Solo los tests de los _issues_ anteriores, con un aviso |
 | Cualquier otra | ninguno | Todos los tests, con un aviso: no cuentan para la nota |
 
 Detrás del nombre se admite un sufijo con guion (`RA5_3-arreglo`, `RA5_5_evidencias-v2`). El _issue_ del 5.4 es el de 5.4.1 (la plantilla), en la rama `RA5_4`.
+
+**La rama de integración.** En los _issues_ con _sub-issues_, el principal y los _sub-issues_ se fusionan en la rama `RA5_x` del repositorio del grupo, y esta llega a `main` en un último _pull request_. El flujo lo distingue porque su rama está en el propio repositorio del grupo, y no en un _fork_. Por eso el alumnado trabaja siempre en su _fork_: un _pull request_ desde una rama del repositorio del grupo no cuenta para la nota.
 
 Los tests que conoce el flujo están en su variable `TESTS_EPORTFOLIO`. **Cuando se redacta el test de un _issue_ nuevo** (5.6, 5.7…), hay que añadirlo a esa lista en [`correccion.yml`](./correccion.yml) y actualizar el flujo en los repositorios de los grupos (ver "Puesta en marcha"). Si el test tiene un `#[Group]` por _sub-issue_, el flujo los reconoce solo: basta con que cada rama lleve el nombre del grupo, como en 5.5.
 
@@ -87,7 +90,7 @@ python3 recoger_notas.py --alumnos alumnos.csv 2DAW-CarlosIII/eportfolio_g{1..5}
 
 | Fichero | Contenido |
 |---|---|
-| `notas_detalle.csv` | Una fila por _pull request_ y clase de test: repositorio, ejercicio, tipo (`ejercicio`, el que cuenta, o `anterior`), tests, aprobados, fallidos, nota (0-10) y el nombre de los tests fallidos |
+| `notas_detalle.csv` | Una fila por _pull request_ y clase de test: repositorio, ejercicio, tipo (`ejercicio`, el que cuenta; `anterior`; o `integracion`, el test completo de un _pull request_ de integración, que no es de nadie), tests, aprobados, fallidos, nota (0-10) y el nombre de los tests fallidos |
 | `notas_resumen.csv` | Una fila por alumno, con su repositorio, una columna por ejercicio (`RA5_2`, `RA5_3`, `RA5_4`, `RA5_5_principal`, `RA5_5_evidencias`…) y la columna `revisar`, con los _pull requests_ que cambian `.github/` |
 
 En el resumen, la nota de cada ejercicio es la de **su propio test** (o de su grupo, en un _sub-issue_) en el _pull request_ de ese ejercicio: aprobados ÷ tests × 10. Si un alumno abre varios _pull requests_ del mismo ejercicio, cuenta el último. Los tests de los _issues_ anteriores aparecen en el detalle, pero no cambian la nota.

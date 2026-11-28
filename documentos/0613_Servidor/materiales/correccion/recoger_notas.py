@@ -158,6 +158,10 @@ def main() -> None:
                 for clase, datos in sorted(clases.items()):
                     # En los artefactos de marcapersonalfp, resultados.xml traía también los apartados anteriores.
                     tipo = 'ejercicio' if fichero == 'ejercicio' and clase.startswith(meta['apartado'] + '_') else 'anterior'
+                    # Un pull request de integración (RA5_x → main, desde el repositorio del grupo) ejecuta
+                    # el test completo del apartado, pero no es el ejercicio de nadie: su meta no trae ejercicio.
+                    if tipo == 'ejercicio' and 'ejercicio' in meta and not meta['ejercicio']:
+                        tipo = 'integracion'
                     nota = round(10 * datos['aprobados'] / datos['tests'], 2) if datos['tests'] else 0
                     detalle.append({
                         'repositorio': repositorio,

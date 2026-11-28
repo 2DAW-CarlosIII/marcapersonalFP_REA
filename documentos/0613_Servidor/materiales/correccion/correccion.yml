@@ -97,6 +97,8 @@ jobs:
         working-directory: app
         env:
           RAMA: ${{ github.event.pull_request.head.ref }}
+          CABEZA: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORIO: ${{ github.repository }}
         run: |
           # RA5_x, RA5_x_recurso, RA5_x-arreglo… Si la rama no sigue el nombre, no hay ejercicio
           # que puntuar, y se ejecutan todos los tests como comprobación.
@@ -120,9 +122,18 @@ jobs:
           done
           ls tests/Feature
 
+          # Integración: la rama está en el propio repositorio del grupo, no en un fork (por ejemplo,
+          # RA5_6 → main, con el issue principal y todos sus sub-issues ya fusionados en RA5_6). Se
+          # ejecuta el test completo del apartado, sin --group, y no cuenta para la nota de nadie.
+          integracion=""
+          if [ "$CABEZA" = "$REPOSITORIO" ]; then
+            integracion=1
+            echo "::notice::Pull request de integración ($RAMA, desde el repositorio del grupo): se ejecuta el test completo, que no cuenta para la nota."
+          fi
+
           # El grupo: el sufijo de la rama, si es un #[Group] del test; si no lleva sufijo, principal.
           grupo=""
-          if [ -n "$actual" ]; then
+          if [ -n "$actual" ] && [ -z "$integracion" ]; then
             grupos=$(grep -oP "#\[Group\('\K[^']+" "tests/Feature/$actual.php" | grep -vx entorno | sort -u || true)
             for g in $grupos; do
               if [ "$sufijo" = "$g" ] || [[ "$sufijo" == "$g"-* ]]; then grupo="$g"; fi
@@ -131,13 +142,13 @@ jobs:
             if [ -n "$grupos" ] && [ -z "$grupo" ]; then
               echo "::warning::La rama no indica ninguno de los issues del test ($(echo $grupos)): se corrige el test completo."
             fi
-          elif [ "$n" != 99 ]; then
+          elif [ -z "$actual" ] && [ "$n" != 99 ]; then
             echo "::notice::El apartado 5.$n no tiene test automático en el ePortfolio."
           fi
 
           ejercicio=""; apartado=""
           if [ "$n" != 99 ]; then apartado="RA5_$n"; fi
-          if [ -n "$actual" ]; then ejercicio="RA5_$n${grupo:+_$grupo}"; fi
+          if [ -n "$actual" ] && [ -z "$integracion" ]; then ejercicio="RA5_$n${grupo:+_$grupo}"; fi
           {
             echo "apartado=$apartado"
             echo "actual=$actual"
@@ -217,12 +228,13 @@ jobs:
                   resultado[clase] = (ok + (not fallo), total + 1, fallos + ([caso.get('name')] if fallo else []))
               return resultado
 
-          ejercicio = os.environ.get('EJERCICIO') or 'ninguno'
-          print(f'**Ejercicio corregido:** {ejercicio}\n')
+          ejercicio = os.environ.get('EJERCICIO')
+          print(f'**Ejercicio corregido:** {ejercicio or "ninguno"}\n')
           if os.path.exists('resultados/sin_tests'):
               print('Este ejercicio no tiene tests automáticos: sus comprobaciones (grupo entorno) se hacen en la máquina de cada alumno.\n')
           filas = []
-          for fichero, tipo in (('resultados.xml', 'el ejercicio (cuenta para la nota)'), ('anteriores.xml', 'issue anterior (debe seguir pasando)')):
+          actual = 'el ejercicio (cuenta para la nota)' if ejercicio else 'el apartado completo (no cuenta para la nota)'
+          for fichero, tipo in (('resultados.xml', actual), ('anteriores.xml', 'issue anterior (debe seguir pasando)')):
               ruta = f'resultados/{fichero}'
               if os.path.exists(ruta):
                   filas += [(clase, tipo, *datos) for clase, datos in sorted(clases(ruta).items())]
