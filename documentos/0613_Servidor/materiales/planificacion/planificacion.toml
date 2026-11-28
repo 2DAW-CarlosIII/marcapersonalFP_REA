@@ -73,6 +73,8 @@ bloque = "Bloque"
 nombre = "marcapersonalfp2627"
 repo = "marcapersonalfp2627"
 referencia = true
+# La tabla de evidencias solo está en el ePortfolio: su sub-issue no va a marcapersonalfp.
+omitir_issues = ["RA5_5_recursos.md#1", "RA5_6_validacion.md#1", "RA5_7_usuarios.md#1"]
 
 [[destinos]]
 nombre = "26_27_Grupo 1"

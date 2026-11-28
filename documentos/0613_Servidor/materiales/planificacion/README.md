@@ -28,6 +28,8 @@ El primer destino es **`marcapersonalfp2627`**, el repositorio sobre el que el p
 
 Un destino con `crear_issues = false` en `planificacion.toml` solo lleva el proyecto y los borradores, sin _issues_.
 
+Con `omitir_issues`, un destino deja fuera algunos _issues_, nombrados por su clave: el fichero y el número del _issue_ dentro de él, empezando por 0, el principal. Por ejemplo, `marcapersonalfp2627` no lleva los _sub-issues_ de las evidencias (`RA5_6_validacion.md#1`…), porque esa tabla solo existe en el _ePortfolio_. El _script_ no borra los que ya existan: ciérralos a mano y quítalos del proyecto.
+
 ## Requisitos
 
 - **_Python_ 3.11** o posterior, que trae `tomllib` (_Debian_ 13 tiene la 3.13). No necesita paquetes adicionales.

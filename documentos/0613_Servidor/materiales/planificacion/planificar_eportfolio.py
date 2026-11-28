@@ -461,6 +461,12 @@ class Destino:
     def __init__(self, conf: dict, datos: dict, gh: GH, tramos: list[Tramo], elementos: list[Elemento]):
         self.nombre, self.referencia = conf['nombre'], conf.get('referencia', False)
         self.crear_issues = conf.get('crear_issues', True)
+        # Issues que este destino no lleva, por su clave (fichero#n, con n = 0 el principal).
+        omitir = set(conf.get('omitir_issues', []))
+        claves = {el.clave for el in elementos}
+        for clave in sorted(omitir - claves):
+            print(f'Aviso: {conf["nombre"]}: omitir_issues nombra {clave}, que no es ningún issue.', file=sys.stderr)
+        elementos = [el for el in elementos if el.clave not in omitir]
         github = datos['github']
         self.org = github['organizacion']
         self.repo = f"{self.org}/{conf['repo']}"
