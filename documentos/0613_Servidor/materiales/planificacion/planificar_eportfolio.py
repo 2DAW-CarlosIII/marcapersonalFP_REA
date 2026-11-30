@@ -670,7 +670,9 @@ class Destino:
         return salida.strip().splitlines()[-1]
 
     def enlazar_sub_issues(self, numeros: dict[str, int | None]) -> None:
-        hijos = [el for el in self.elementos if el.padre and el.clave in numeros]
+        # Si el destino omite el principal (omitir_issues), sus sub-issues quedan sueltos.
+        claves = {el.clave for el in self.elementos}
+        hijos = [el for el in self.elementos if el.padre in claves and el.clave in numeros]
         if not hijos:
             return
         print('  Sub-issues')
