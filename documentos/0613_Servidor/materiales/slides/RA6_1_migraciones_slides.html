@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>6.1. Conexión, migraciones y Schema Builder · marcapersonalFP</title>
+
+  <!--
+    reveal.js 6.0.2 cargado desde CDN con la versión fijada.
+
+    IMPORTANTE (cambio de la v5 a la v6): ya no existe la carpeta plugin/ en la raíz
+    del paquete. Todo cuelga de dist/:
+        dist/reveal.js · dist/reveal.css · dist/reset.css · dist/theme/*.css
+        dist/plugin/notes.js · dist/plugin/highlight.js · dist/plugin/highlight/monokai.css
+
+    Para trabajar SIN Internet: descarga el paquete (npm pack reveal.js@6.0.2),
+    copia su carpeta dist/ junto a este fichero y sustituye
+    "https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/" por "./reveal.js/".
+  -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/theme/black.css">
+  <!-- Tema del código resaltado -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/highlight/monokai.css">
+
+  <style>
+    /* ═══════════ Estilo base: el de tus presentaciones anteriores ═══════════ */
+    .reveal section img { background:none; border:none; box-shadow:none; }
+    .reveal h1, .reveal h2, .reveal h3 { color: #13DAEC; }
+    .reveal ul { list-style-type: none; }
+    .reveal ul li { margin: 10px 0; }
+    .small-text { font-size: 0.7em; }
+
+    /* Tooltips: mismo mecanismo que en las otras presentaciones.
+       Las clases .file-type / .access-type / .db-type eran idénticas y aquí se unifican en .has-tip */
+    .has-tip {
+      cursor: pointer;
+      position: relative;
+      display: inline-block;
+      padding: 5px;
+      margin: 5px 0;
+    }
+    .has-tip:hover { color: #13DAEC; }
+
+    .tooltip {
+      visibility: hidden;
+      position: absolute;
+      z-index: 1;
+      width: 400px;
+      background-color: rgba(0,0,0,0.9);
+      color: #fff;
+      text-align: left;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 0.6em;
+      font-weight: normal;
+      left: 90%;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 1px solid rgba(19,218,236,0.45);   /* añadido: sobre fondo oscuro, sin borde casi no se distingue */
+    }
+    .has-tip:hover .tooltip { visibility: visible; }
+    .tooltip::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 100%;
+      margin-top: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: transparent rgba(0,0,0,0.9) transparent transparent;
+    }
+
+    /* Logo del centro */
+    .bg-logo {
+      position: fixed;
+      top: 10px;
+      right: 100px;
+      width: 100px;
+      height: 100px;
+      z-index: 1000;
+    }
+    /* El <text> del SVG no define fill (negro por defecto) y sobre fondo oscuro no se veía */
+    .bg-logo svg text { fill: #fff; }
+
+
+    /* ═══════════ Añadidos para esta presentación ═══════════ */
+    .muted { color: #9aa7ad; }
+
+    /* Portada */
+    .reveal h1.titulo { font-size: 1.9em; margin: 0.35em 0 0.3em; }
+
+    /* Columnas y paneles con filo de color (el color indica quién es quién) */
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; text-align: left; align-items: start; }
+    .cols > * { min-width: 0; }
+    .panel { border-left: 4px solid #13DAEC; padding: 2px 0 2px 22px; }
+    .panel h3 { font-size: 0.95em; margin: 0 0 10px; }
+    .panel p { margin: 8px 0; }
+    .panel ul { margin: 0; display: block; }
+    .panel.nginx { border-color: #10B981; }   /* mismos colores que en los diagramas */
+    .panel.fpm   { border-color: #8B5CF6; }
+    .panel.client{ border-color: #3B82F6; }
+
+    /* Diagramas SVG del repositorio (llevan su propio fondo claro) */
+    .reveal img.flow { display: block; width: 880px; max-width: 100%; height: auto; margin: 6px auto 14px; }
+
+    /* Idea clave */
+    .statement { font-size: 1.3em; line-height: 1.3; text-align: left; border-left: 6px solid #13DAEC; padding: 6px 0 6px 30px; margin: 0 30px; }
+
+    /* Código */
+    .reveal :not(pre) > code { background: rgba(255,255,255,0.09); border-radius: 4px; padding: 0 0.2em; }
+    .reveal code.nw { white-space: nowrap; }          /* símbolos cortos (?>) que no deben partirse entre líneas */
+    .reveal pre { width: 100%; }
+    .reveal pre.mediano  { font-size: 0.62em; }
+    .reveal pre.compacto { font-size: 0.5em; }        /* líneas de ~70 caracteres */
+    .reveal pre.ancho    { font-size: 0.45em; }       /* línea de 75 caracteres + numeración */
+    .label { font-size: 0.6em; margin: 14px 0 6px; text-align: left; }
+
+    /* Teclas */
+    .reveal kbd {
+      font-family: var(--r-code-font); font-size: 0.8em;
+      background: #2b2b2b; border: 1px solid #555; border-bottom-width: 3px;
+      border-radius: 6px; padding: 0 0.4em;
+    }
+
+    /* Listas: ancho acotado para que el texto no llegue hasta el logo */
+    .reveal ul, .reveal ol.pasos { max-width: 860px; }
+    .reveal ol.pasos { margin: 0; display: block; text-align: left; padding-left: 1.3em; }
+    .reveal ol.pasos li { margin: 14px 0; }
+    .reveal ol.pasos.compacta { font-size: 0.88em; }
+    .cols.una { grid-template-columns: 1fr; gap: 14px; }
+
+    /* ── Reutilizado de 2.2: tabla y ventana de navegador ── */
+    .reveal pre { width: 92%; }                       /* un poco más estrecho: en ventanas 16:9 pequeñas el logo se mete en el margen */
+    .cols pre { width: 100%; }                        /* dentro de una columna, a todo el ancho de la columna */
+    .reveal pre.medio { font-size: 0.56em; }          /* código de ~55-60 caracteres por línea */
+
+    /* El párrafo que sigue al título no llega hasta la zona del logo */
+    .reveal section > h2 + p { max-width: 800px; margin-left: auto; margin-right: auto; }
+
+    /* Tabla comparativa echo / print */
+    .reveal table { margin: 0 auto; font-size: 0.72em; border-collapse: separate; border-spacing: 0; }   /* separate: las rayas de cada fila aparecen con su fragmento */
+    .reveal table th, .reveal table td { padding: 0.5em 0.9em; border-bottom: 1px solid rgba(255,255,255,0.22); vertical-align: top; }
+    .reveal table thead th { color: #13DAEC; font-size: 1.1em; border-bottom: 2px solid #13DAEC; }
+    .reveal table tbody th { color: #9aa7ad; white-space: nowrap; }
+
+    /* Ventana de navegador: mismo lenguaje visual que los diagramas del REA (panel claro con tres puntos) */
+    .browser { background: #F8FAFC; color: #1f2937; border-radius: 14px; padding: 14px 26px 20px; margin: 10px auto 18px; max-width: 860px; text-align: left; }
+    .browser .bar { display: flex; gap: 7px; margin-bottom: 10px; }
+    .browser .bar i { display: block; width: 12px; height: 12px; border-radius: 50%; }
+    .browser .bar i:nth-child(1) { background: #EF4444; }
+    .browser .bar i:nth-child(2) { background: #F59E0B; }
+    .browser .bar i:nth-child(3) { background: #10B981; }
+    .browser p { margin: 0; color: #1f2937; font-size: 0.85em; }
+
+    /* ── Solo en 2.5: lista y título dentro de la ventana de navegador ── */
+    .browser h1 { font-size: 1em; margin: 0 0 0.4em; color: #1f2937; text-transform: none; }
+    .browser ul { list-style: disc; margin: 0 0 0 1.2em; display: block; }
+    .browser li { margin: 4px 0; font-size: 0.85em; }
+    .browser a { color: #2563EB; }
+
+    /* ═══════════ Añadidos para esta presentación ═══════════ */
+    /* Tablas comparativas cortas: celdas en una sola línea */
+    .reveal table.sin-salto td { white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+    <div class="bg-logo">
+      <svg
+         version="1.1"
+         id="svg18"
+         width="200"
+         height="200"
+         viewBox="0 0 200 200"
+         sodipodi:docname="c3_logo"
+         inkscape:version="1.2.2 (732a01da63, 2022-12-09, custom)"
+         xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+         xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+         xmlns="http://www.w3.org/2000/svg"
+         xmlns:svg="http://www.w3.org/2000/svg">
+        <defs
+           id="defs22" />
+        <sodipodi:namedview
+           id="namedview20"
+           pagecolor="#ffffff"
+           bordercolor="#666666"
+           borderopacity="1.0"
+           inkscape:showpageshadow="2"
+           inkscape:pageopacity="0.0"
+           inkscape:pagecheckerboard="0"
+           inkscape:deskcolor="#d1d1d1"
+           showgrid="false"
+           showguides="true"
+           inkscape:zoom="4.065"
+           inkscape:cx="114.88315"
+           inkscape:cy="100"
+           inkscape:window-width="1850"
+           inkscape:window-height="1016"
+           inkscape:window-x="363"
+           inkscape:window-y="1467"
+           inkscape:window-maximized="1"
+           inkscape:current-layer="g24">
+          <sodipodi:guide
+             position="115.44994,191"
+             orientation="0,-1"
+             id="guide1222"
+             inkscape:locked="false" />
+          <sodipodi:guide
+             position="23,159.16359"
+             orientation="1,0"
+             id="guide1243"
+             inkscape:locked="false" />
+          <sodipodi:guide
+             position="117.02658,36.55078"
+             orientation="0,-1"
+             id="guide1245"
+             inkscape:locked="false" />
+        </sodipodi:namedview>
+        <g
+           inkscape:groupmode="layer"
+           inkscape:label="Image"
+           id="g24">
+          <rect
+             style="opacity:1;fill:#000000;fill-opacity:0.99702;stroke:none;stroke-width:1;stroke-dasharray:none"
+             id="rect1299"
+             width="155"
+             height="155"
+             x="23"
+             y="9" />
+          <path
+             style="fill:none"
+             d="M 23.666667,163.33333 23,162.66667 V 85.833333 9 h 46.224972 46.224968 l -7.45639,7.506491 -7.45639,7.50649 15.46932,15.49351 L 131.4758,55 116,70.5 100.5242,86 116,101.5 131.4758,117 116.2379,132.26173 101,147.52346 v 0.96475 0.96476 l 7.22497,7.27351 L 115.44994,164 H 69.891639 24.333333 Z"
+             id="path345" />
+          <g
+             id="g1241"
+             style="mix-blend-mode:normal;fill:#ffffff;fill-opacity:1;stroke:none;opacity:1"
+             transform="translate(-0.14725,0.06445)">
+            <path
+               id="rect557"
+               style="opacity:0.4;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.31377"
+               d="m 88.718423,-32.506196 -0.0014,65.687734 H 154.40616 V 10.554121 h -43.0617 l 0.001,-43.060317 z"
+               transform="rotate(45)" />
+            <path
+               id="path1118"
+               style="opacity:0.4;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.31377"
+               d="m 117.17383,9.5917969 -16,16.0000001 30.44922,30.447265 -14.44922,14.449219 -16,16 16,15.999999 14.44922,14.44727 -30.44922,30.44922 16,16 46.44922,-46.44922 -30.44922,-30.447269 30.44922,-30.449219 z" />
+          </g>
+          <text
+             xml:space="preserve"
+             style="font-size:22.2045px;line-height:1.25;font-family:sans-serif;stroke-width:0.925188"
+             x="25.699196"
+             y="168.92"
+             id="text1355"
+             transform="scale(0.87462907,1.1433418)"><tspan
+               sodipodi:role="line"
+               id="tspan1353"
+               x="25.699196"
+               y="168.92"
+               style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:24.6717px;font-family:'URW Gothic';-inkscape-font-specification:'URW Gothic, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;stroke-width:0.925188">CIFP CARLOS III</tspan></text>
+        </g>
+      </svg>
+    </div>
+
+  <div class="reveal">
+    <div class="slides">
+      <!-- 1 · Portada -->
+      <section>
+        <p class="small-text muted">Desarrollo Web en Entorno Servidor · Bloque 6 · RA6</p>
+        <h1 class="titulo">6.1. Conexión, <em>migraciones</em> y <em>Schema Builder</em></h1>
+        <p class="muted">Los datos salen de los arrays</p>
+        <p class="small-text muted">De la sesión de <em>v0</em> a una base de datos <em>MariaDB</em> que se crea desde el código</p>
+        <aside class="notes">
+          Primer apartado del Bloque 6. Hasta ahora, un alta se validaba y se perdía: hoy creamos la base de datos y sus tablas.
+          Tecla S: vista del ponente. Tecla O: vista general.
+        </aside>
+      </section>
+
+      <!-- 2 · El Bloque 6 -->
+      <section>
+        <h2>Acceso a almacenes de datos</h2>
+        <p class="small-text">Al terminar el Bloque 5, un alta se valida… y se pierde al terminar la petición, como el currículo de <em>v0</em> (4.4).</p>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>6.1</th><td>Conectar con <em>MariaDB</em> y crear las tablas desde el código</td></tr>
+            <tr class="fragment"><th>6.2</th><td>Leer y publicar los datos con <em>Eloquent</em></td></tr>
+            <tr class="fragment"><th>6.3</th><td>Relacionar unas tablas con otras</td></tr>
+            <tr class="fragment"><th>6.4</th><td>Guardar, modificar y borrar, con transacciones y bloqueos</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 3 · Dónde guardar los datos -->
+      <section>
+        <h2>Dónde guardar los datos</h2>
+        <p class="small-text">Un <strong>almacén de datos</strong>: donde los datos sobreviven a la petición. Ya hemos usado tres:</p>
+        <ul class="small-text">
+          <li class="fragment">la <strong>sesión</strong> (4.1): de un solo usuario, y hasta el <em>logout</em>;</li>
+          <li class="fragment">un fichero <strong>JSON</strong> (5.8): compartido, pero con el bloqueo a mano (<code>LOCK_EX</code>);</li>
+          <li class="fragment">la base <strong><em>SQLite</em></strong> de <em>Laravel</em> (5.1): sus usuarios, sesiones y caché.</li>
+        </ul>
+        <p class="small-text fragment">Para los datos de la aplicación: una base de datos <strong>relacional</strong>, <em>MariaDB</em>.</p>
+      </section>
+
+      <!-- 4 · Tres formas de acceder -->
+      <section>
+        <h2>Tres formas de acceder</h2>
+        <table>
+          <thead>
+            <tr><th></th><th>Cómo se escribe</th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><th>SQL con <em>PDO</em></th><td><code>$pdo-&gt;prepare('SELECT … WHERE id = ?')</code></td></tr>
+            <tr class="fragment"><th><em>Query Builder</em> (6.2)</th><td><code>DB::table('proyectos')-&gt;where('id', 7)-&gt;first()</code></td></tr>
+            <tr class="fragment"><th>ORM: <em>Eloquent</em> (6.2)</th><td><code>Proyecto::find(7)</code></td></tr>
+          </tbody>
+        </table>
+        <p class="small-text fragment">De más manual a más automático. Las tres se apoyan en <strong><em>PDO</em></strong>, con un <em>driver</em> por gestor: <code>pdo_mysql</code>, <code>pdo_sqlite</code>…</p>
+        <p class="small-text muted fragment">También hay almacenes <em>NoSQL</em>: <em>Redis</em> (clave-valor) o <em>MongoDB</em> (documentos JSON).</p>
+        <aside class="notes">
+          PDO ya lo usaban los tests de 5.1 para leer la base SQLite. Redis puede guardar la caché y las sesiones de Laravel; MongoDB tiene el paquete mongodb/laravel-mongodb.
+        </aside>
+      </section>
+
+      <!-- 5 · PDO a mano -->
+      <section>
+        <h2>SQL a mano, con <em>PDO</em></h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|3-4|5">
+$pdo = new PDO('mysql:host=mariadb;dbname=marcapersonalfp', 'marcapersonalfp', 'marcapersonalfp-secreta');
+
+$consulta = $pdo-&gt;prepare('SELECT nombre FROM proyectos WHERE docente_id = ?');
+$consulta-&gt;execute([2]);
+$nombres = $consulta-&gt;fetchAll(PDO::FETCH_COLUMN);
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment">El <code>?</code> es un <strong>parámetro</strong>: el valor llega al gestor aparte, nunca pegado al SQL.</li>
+          <li class="fragment">Así se evita la <strong>inyección de SQL</strong>, como <code>e()</code> evitaba la de HTML (5.3).</li>
+          <li class="fragment"><em>Laravel</em> usa siempre consultas preparadas.</li>
+        </ul>
+      </section>
+
+      <!-- 6 · config/database.php -->
+      <section>
+        <h2>La conexión</h2>
+        <p class="small-text"><code>config/database.php</code> (5.2): la conexión por defecto…</p>
+        <pre class="compacto"><code class="language-php" data-trim>
+'default' =&gt; env('DB_CONNECTION', 'sqlite'),
+        </code></pre>
+        <p class="small-text fragment">…y una por gestor en <code>connections</code>: <code>sqlite</code>, <code>mysql</code>, <code>mariadb</code>, <code>pgsql</code>, <code>sqlsrv</code>.</p>
+        <pre class="compacto fragment"><code class="language-php" data-trim>
+'mariadb' =&gt; [
+    'driver' =&gt; 'mariadb',
+    'host' =&gt; env('DB_HOST', '127.0.0.1'),
+    'database' =&gt; env('DB_DATABASE', 'laravel'),
+    'username' =&gt; env('DB_USERNAME', 'root'),
+    'password' =&gt; env('DB_PASSWORD', ''),
+    // ...
+],
+        </code></pre>
+        <p class="small-text muted fragment">Desde <em>Laravel</em> 11, <em>MariaDB</em> tiene su propia conexión, separada de la de <em>MySQL</em>.</p>
+      </section>
+
+      <!-- 7 · El .env -->
+      <section>
+        <h2>El <code>.env</code></h2>
+        <p class="small-text">Para cambiar de gestor no se toca <code>config/database.php</code>:</p>
+        <pre class="compacto"><code class="language-ini" data-trim data-line-numbers="1|2|4-6">
+DB_CONNECTION=mariadb
+DB_HOST=mariadb
+DB_PORT=3306
+DB_DATABASE=marcapersonalfp
+DB_USERNAME=marcapersonalfp
+DB_PASSWORD=marcapersonalfp-secreta
+        </code></pre>
+        <p class="small-text fragment"><code>DB_HOST=mariadb</code>: el <strong>nombre del servicio</strong> de <em>Laradock</em>, no <code>127.0.0.1</code>. <em>Laravel</em> corre en otro contenedor, y <em>Docker</em> resuelve ese nombre, como <code>http://nginx/</code> en el test de 5.1.</p>
+      </section>
+
+      <!-- 8 · Crear la base de datos -->
+      <section>
+        <h2>Base de datos y usuario</h2>
+        <p class="small-text"><em>Laravel</em> no los crea: lo hace el administrador, como <code>root</code>, una vez.</p>
+        <p class="small-text fragment">Después, <em>Laravel</em> entra con un usuario propio, con permisos solo sobre su base de datos: el <strong>principio de mínimo privilegio</strong>.</p>
+        <p class="label fragment">En un terminal de la VM:</p>
+        <pre class="compacto fragment"><code class="language-bash" data-trim>
+cd ~/Documentos/laravel/laradock
+docker compose up -d mariadb phpmyadmin
+docker compose exec mariadb mariadb -u root -p
+        </code></pre>
+        <p class="small-text muted fragment">La contraseña de <code>root</code>: <code>MARIADB_ROOT_PASSWORD</code> en el <code>.env</code> de <em>Laradock</em> (<code>root</code>, por defecto).</p>
+      </section>
+
+      <!-- 9 · Las tres sentencias -->
+      <section>
+        <h2>Con SQL</h2>
+        <pre class="ancho"><code class="language-sql" data-trim data-line-numbers="1|2|3">
+CREATE DATABASE marcapersonalfp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'marcapersonalfp'@'%' IDENTIFIED BY 'marcapersonalfp-secreta';
+GRANT ALL PRIVILEGES ON marcapersonalfp.* TO 'marcapersonalfp'@'%';
+        </code></pre>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>CREATE DATABASE</th><td>El juego de caracteres de <em>Laravel</em>: <code>utf8mb4</code> admite cualquier carácter</td></tr>
+            <tr class="fragment"><th>CREATE USER</th><td><code>'%'</code>: desde cualquier máquina, porque se conecta desde otros contenedores</td></tr>
+            <tr class="fragment"><th>GRANT</th><td>Todos los permisos, pero solo sobre <code>marcapersonalfp.*</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 10 · Con phpMyAdmin -->
+      <section>
+        <h2>Con <em>phpMyAdmin</em></h2>
+        <ol class="pasos">
+          <li class="fragment">Abre <code>http://localhost:8081</code>.</li>
+          <li class="fragment">En <strong>Servidor</strong>, escribe <code>mariadb</code>, el nombre del servicio, y entra como <code>root</code>.</li>
+          <li class="fragment"><strong>Cuentas de usuarios</strong> → <strong>Agregar cuenta de usuario</strong>: el nombre, el servidor <code>%</code> y la contraseña.</li>
+          <li class="fragment">Marca <strong>Crear base de datos con el mismo nombre y otorgar todos los privilegios</strong>, y <strong>Continuar</strong>.</li>
+        </ol>
+      </section>
+
+      <!-- 11 · Las tablas, en MariaDB -->
+      <section>
+        <h2>Las tablas, en <em>MariaDB</em></h2>
+        <p class="small-text">Con el <code>.env</code> cambiado, en el terminal de <code>workspace</code>:</p>
+        <pre class="compacto"><code class="language-bash" data-trim>
+php artisan migrate
+php artisan db:show
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment"><code>migrate</code> crea las tablas de serie: <code>users</code>, <code>sessions</code>, <code>cache</code>, <code>jobs</code>…</li>
+          <li class="fragment"><code>db:show</code>: el gestor, la base de datos, el servidor, el usuario y las tablas.</li>
+          <li class="fragment">Tus usuarios de 5.7 se quedan en <code>database.sqlite</code>, y las sesiones están ahora en <em>MariaDB</em>: regístrate de nuevo.</li>
+        </ul>
+      </section>
+
+      <!-- 12 · SQLite en los tests -->
+      <section>
+        <h2><em>SQLite</em> sigue en los tests</h2>
+        <p class="small-text"><code>phpunit.xml</code>: <code>DB_CONNECTION=sqlite</code> y <code>DB_DATABASE=:memory:</code>. Rápida, sin servidor, sin tocar tus datos. Pero no es igual:</p>
+        <table>
+          <thead>
+            <tr><th></th><th><em>MariaDB</em></th><th><em>SQLite</em></th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><th>Texto que no cabe</th><td>Lo rechaza</td><td>Lo guarda entero</td></tr>
+            <tr class="fragment"><th><code>-&gt;after('columna')</code></th><td>Coloca la columna</td><td>Lo ignora</td></tr>
+            <tr class="fragment"><th><code>enum</code></th><td>Tipo <code>ENUM</code></td><td>Texto con <code>CHECK</code></td></tr>
+            <tr class="fragment"><th>Bloqueos (6.4)</th><td>Bloquea filas</td><td>No hace nada</td></tr>
+          </tbody>
+        </table>
+        <p class="small-text muted fragment">Un test que pasa con <em>SQLite</em> puede fallar con <em>MariaDB</em>.</p>
+        <aside class="notes">Texto que no cabe: por ejemplo, un nombre de 150 caracteres en un VARCHAR(100). Por eso, además de los tests, hay que probar en el navegador.</aside>
+      </section>
+
+      <!-- 13 · Migraciones: el problema -->
+      <section>
+        <h2>Migraciones</h2>
+        <p class="small-text">Si creas <code>proyectos</code> a mano en <em>phpMyAdmin</em>, cada compañero repite lo mismo en su máquina… y cada columna nueva, otra vez.</p>
+        <div class="statement fragment">Una migración es un <strong>control de versiones del esquema</strong>: cada cambio de estructura es un fichero PHP que viaja en <em>git</em>.</div>
+        <p class="small-text fragment"><code>php artisan migrate</code> aplica, en cualquier máquina, los que falten.</p>
+      </section>
+
+      <!-- 14 · La tabla migrations -->
+      <section>
+        <h2>La tabla <code>migrations</code></h2>
+        <ul class="small-text">
+          <li class="fragment">Guarda cada migración aplicada y su <strong>lote</strong> (<em>batch</em>): las de una misma ejecución de <code>migrate</code>.</li>
+          <li class="fragment">Los ficheros empiezan por su fecha y hora, y se aplican en ese orden.</li>
+        </ul>
+        <table class="fragment" style="font-size:0.55em">
+          <thead>
+            <tr><th>Fichero de serie</th><th>Tablas</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>0001_01_01_000000_create_users_table</code></td><td><code>users</code>, <code>password_reset_tokens</code>, <code>sessions</code></td></tr>
+            <tr><td><code>0001_01_01_000001_create_cache_table</code></td><td><code>cache</code>, <code>cache_locks</code></td></tr>
+            <tr><td><code>0001_01_01_000002_create_jobs_table</code></td><td><code>jobs</code>, <code>job_batches</code>, <code>failed_jobs</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 15 · Migraciones y lotes (SVG animado: un paso por fragmento) -->
+      <section>
+        <style>
+          .reveal svg.anim { display: block; margin: 0 auto; width: 100%; height: auto; }
+          .reveal svg.anim text { font-family: var(--r-main-font); }
+          .reveal svg.anim .mono { font-family: var(--r-code-font); }
+          .reveal svg .fragment.custom.mover { transition: transform 1.2s ease-in-out; }
+          .reveal svg .fragment.custom.mover.visible { transform: translate(var(--dx), var(--dy)); }
+          .reveal ol.leyenda { columns: 2; column-gap: 40px; font-size: 0.5em; max-width: 920px; margin: 8px auto 0; padding-left: 1.4em; text-align: left; }
+          .reveal ol.leyenda li { margin: 2px 0; break-inside: avoid; }
+          @media (prefers-reduced-motion: reduce) {
+            .reveal svg .punto { display: none; }
+            .reveal svg .fragment.custom.mover { transition: none; }
+          }
+        </style>
+        <h2>Migraciones y lotes</h2>
+        <svg class="anim" viewBox="0 0 960 400" role="img" aria-label="Los ficheros de database/migrations, en orden, frente a la tabla migrations. Las tres migraciones de serie están aplicadas en el lote 1. Se crean dos migraciones nuevas, pendientes. php artisan migrate ejecuta su up() y las apunta en el lote 2. php artisan migrate:rollback ejecuta el down() del último lote, de la última a la primera, las borra de la tabla migrations y vuelven a estar pendientes">
+          <defs>
+            <marker id="m61-fl-verde" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#059669"/></marker>
+            <marker id="m61-fl-rojo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#DC2626"/></marker>
+          </defs>
+          <rect x="0" y="0" width="960" height="400" rx="14" fill="#F8FAFC"/>
+
+          <!-- Los ficheros de database/migrations -->
+          <text x="20" y="36" font-size="15" class="mono" font-weight="700" fill="#1E3A8A">database/migrations/</text>
+          <rect x="20" y="54" width="450" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="30" y="74" font-size="11" class="mono" fill="#1F2937">0001_01_01_000000_create_users_table.php</text>
+          <rect x="20" y="94" width="450" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="30" y="114" font-size="11" class="mono" fill="#1F2937">0001_01_01_000001_create_cache_table.php</text>
+          <rect x="20" y="134" width="450" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="30" y="154" font-size="11" class="mono" fill="#1F2937">0001_01_01_000002_create_jobs_table.php</text>
+          <rect x="410" y="60" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+          <text x="437" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+          <rect x="410" y="100" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+          <text x="437" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+          <rect x="410" y="140" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+          <text x="437" y="154" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+
+          <!-- La tabla migrations -->
+          <text x="580" y="22" font-size="15" font-weight="700" fill="#B45309">tabla <tspan class="mono">migrations</tspan></text>
+          <text x="598" y="45" text-anchor="middle" font-size="11" class="mono" font-weight="700" fill="#92400E">id</text>
+          <text x="618" y="45" font-size="11" class="mono" font-weight="700" fill="#92400E">migration</text>
+          <text x="920" y="45" text-anchor="middle" font-size="11" class="mono" font-weight="700" fill="#92400E">batch</text>
+          <rect x="580" y="54" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+          <text x="598" y="74" text-anchor="middle" font-size="11" class="mono" fill="#78350F">1</text>
+          <text x="618" y="74" font-size="11" class="mono" fill="#78350F">…_create_users_table</text>
+          <text x="920" y="74" text-anchor="middle" font-size="12" class="mono" font-weight="700" fill="#78350F">1</text>
+          <rect x="580" y="94" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+          <text x="598" y="114" text-anchor="middle" font-size="11" class="mono" fill="#78350F">2</text>
+          <text x="618" y="114" font-size="11" class="mono" fill="#78350F">…_create_cache_table</text>
+          <text x="920" y="114" text-anchor="middle" font-size="12" class="mono" font-weight="700" fill="#78350F">1</text>
+          <rect x="580" y="134" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+          <text x="598" y="154" text-anchor="middle" font-size="11" class="mono" fill="#78350F">3</text>
+          <text x="618" y="154" font-size="11" class="mono" fill="#78350F">…_create_jobs_table</text>
+          <text x="920" y="154" text-anchor="middle" font-size="12" class="mono" font-weight="700" fill="#78350F">1</text>
+
+          <!-- La terminal -->
+          <rect x="20" y="292" width="925" height="96" rx="10" fill="#1F2937"/>
+
+          <!-- Hasta dónde está aplicada la base de datos: baja con migrate -->
+          <g class="fragment custom mover" data-fragment-index="2" style="--dx:0px; --dy:80px">
+            <path d="M20 170 L 945 170" stroke="#2563EB" stroke-width="2" stroke-dasharray="7 5"/>
+            <rect x="475" y="160" width="100" height="20" rx="10" fill="#DBEAFE" stroke="#2563EB"/>
+            <text x="525" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3A8A">estado de la BD</text>
+          </g>
+
+          <!-- 1 · Dos migraciones nuevas, pendientes -->
+          <g class="fragment" data-fragment-index="1">
+            <rect x="20" y="174" width="450" height="32" rx="6" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+            <text x="30" y="194" font-size="11" class="mono" fill="#1E3A8A">2026_12_03_100000_create_proyectos_table.php</text>
+            <rect x="20" y="214" width="450" height="32" rx="6" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+            <text x="30" y="234" font-size="10.5" class="mono" fill="#1E3A8A">2026_12_03_100500_add_nombre_apellidos_to_users_table.php</text>
+            <rect x="410" y="180" width="54" height="20" rx="10" fill="#F3F4F6" stroke="#9CA3AF"/>
+            <text x="437" y="194" text-anchor="middle" font-size="10" font-weight="700" fill="#4B5563">Pending</text>
+            <rect x="410" y="220" width="54" height="20" rx="10" fill="#F3F4F6" stroke="#9CA3AF"/>
+            <text x="437" y="234" text-anchor="middle" font-size="10" font-weight="700" fill="#4B5563">Pending</text>
+            <circle cx="40" cy="317" r="11" fill="#3B82F6"/><text x="40" y="322" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">1</text>
+            <text x="62" y="322" font-size="13" class="mono" fill="#E5E7EB">$ php artisan make:migration … <tspan x="330" fill="#9CA3AF"># dos ficheros nuevos: pendientes</tspan></text>
+          </g>
+
+          <!-- 2 · migrate: up() de las pendientes, en el lote 2 -->
+          <g class="fragment" data-fragment-index="2">
+            <path d="M474 190 L 574 190" stroke="#059669" stroke-width="3" marker-end="url(#m61-fl-verde)"/>
+            <path d="M474 230 L 574 230" stroke="#059669" stroke-width="3" marker-end="url(#m61-fl-verde)"/>
+            <text x="525" y="215" text-anchor="middle" font-size="13" class="mono" font-weight="700" fill="#047857">up()</text>
+            <rect x="406" y="178" width="62" height="24" fill="#EFF6FF"/>
+            <rect x="406" y="218" width="62" height="24" fill="#EFF6FF"/>
+            <rect x="410" y="180" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+            <text x="437" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+            <rect x="410" y="220" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+            <text x="437" y="234" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+            <rect x="580" y="174" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+            <text x="598" y="194" text-anchor="middle" font-size="11" class="mono" fill="#78350F">4</text>
+            <text x="618" y="194" font-size="11" class="mono" fill="#78350F">…_create_proyectos_table</text>
+            <text x="920" y="194" text-anchor="middle" font-size="12" class="mono" font-weight="700" fill="#B45309">2</text>
+            <rect x="580" y="214" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+            <text x="598" y="234" text-anchor="middle" font-size="11" class="mono" fill="#78350F">5</text>
+            <text x="618" y="234" font-size="11" class="mono" fill="#78350F">…_add_nombre_apellidos_to_users_table</text>
+            <text x="920" y="234" text-anchor="middle" font-size="12" class="mono" font-weight="700" fill="#B45309">2</text>
+            <circle cx="40" cy="344" r="11" fill="#059669"/><text x="40" y="349" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">2</text>
+            <text x="62" y="349" font-size="13" class="mono" fill="#E5E7EB">$ php artisan migrate <tspan x="330" fill="#9CA3AF"># up() de las pendientes, en el lote 2</tspan></text>
+          </g>
+
+          <!-- 3 · migrate:rollback: down() del último lote, de la última a la primera -->
+          <g class="fragment" data-fragment-index="3">
+            <rect x="472" y="176" width="106" height="68" fill="#F8FAFC"/>
+            <path d="M576 230 L 476 230" stroke="#DC2626" stroke-width="3" marker-end="url(#m61-fl-rojo)"/>
+            <path d="M576 190 L 476 190" stroke="#DC2626" stroke-width="3" marker-end="url(#m61-fl-rojo)"/>
+            <text x="525" y="215" text-anchor="middle" font-size="13" class="mono" font-weight="700" fill="#B91C1C">down()</text>
+            <rect x="406" y="178" width="62" height="24" fill="#EFF6FF"/>
+            <rect x="406" y="218" width="62" height="24" fill="#EFF6FF"/>
+            <rect x="410" y="180" width="54" height="20" rx="10" fill="#F3F4F6" stroke="#9CA3AF"/>
+            <text x="437" y="194" text-anchor="middle" font-size="10" font-weight="700" fill="#4B5563">Pending</text>
+            <rect x="410" y="220" width="54" height="20" rx="10" fill="#F3F4F6" stroke="#9CA3AF"/>
+            <text x="437" y="234" text-anchor="middle" font-size="10" font-weight="700" fill="#4B5563">Pending</text>
+            <rect x="580" y="174" width="365" height="72" rx="6" fill="#F8FAFC" fill-opacity="0.65"/>
+            <path d="M588 190 L 937 190" stroke="#DC2626" stroke-width="2"/>
+            <path d="M588 230 L 937 230" stroke="#DC2626" stroke-width="2"/>
+            <rect x="15" y="247" width="935" height="14" fill="#F8FAFC"/>
+            <rect x="472" y="240" width="106" height="24" fill="#F8FAFC"/>
+            <path d="M20 170 L 945 170" stroke="#2563EB" stroke-width="2" stroke-dasharray="7 5"/>
+            <rect x="475" y="160" width="100" height="20" rx="10" fill="#DBEAFE" stroke="#2563EB"/>
+            <text x="525" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3A8A">estado de la BD</text>
+            <circle cx="40" cy="371" r="11" fill="#DC2626"/><text x="40" y="376" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">3</text>
+            <text x="62" y="376" font-size="13" class="mono" fill="#E5E7EB">$ php artisan migrate:rollback <tspan x="330" fill="#9CA3AF"># down() del lote 2, de la última a la primera</tspan></text>
+          </g>
+
+          <!-- Animación del paso actual -->
+          <g class="fragment fade-in-then-out punto" data-fragment-index="2"><circle r="7" fill="#047857"><animateMotion dur="2.4s" repeatCount="indefinite" path="M474 190 L 576 190 M474 230 L 576 230"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="3"><circle r="7" fill="#B91C1C"><animateMotion dur="2.4s" repeatCount="indefinite" path="M576 230 L 474 230 M576 190 L 474 190"/></circle></g>
+        </svg>
+        <ol class="leyenda">
+          <li class="fragment" data-fragment-index="1">Dos migraciones nuevas: aún no están en la tabla <code>migrations</code>, así que están pendientes</li>
+          <li class="fragment" data-fragment-index="2"><code>migrate</code> ejecuta su <code>up()</code>, en orden, y las apunta en un lote nuevo, el 2</li>
+          <li class="fragment" data-fragment-index="3"><code>migrate:rollback</code> ejecuta el <code>down()</code> del último lote, de la última a la primera, y las borra de la tabla: vuelven a estar pendientes</li>
+        </ol>
+        <aside class="notes">
+          Las tres primeras se aplicaron en el lote 1, con el primer migrate en MariaDB.
+          migrate:status muestra la columna de Ran/Pending y el lote de cada una.
+          Con --step=1, rollback solo deshace la última migración, no el lote entero.
+        </aside>
+      </section>
+
+      <!-- 16 · Crear una migración -->
+      <section>
+        <h2>Crear una migración</h2>
+        <pre class="compacto"><code class="language-bash" data-trim>
+php artisan make:migration create_proyectos_table
+        </code></pre>
+        <p class="small-text">Con el patrón <code>create_&lt;tabla&gt;_table</code>, <em>Artisan</em> deduce la tabla:</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|3-9|11-14">
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('proyectos', function (Blueprint $table) {
+            $table-&gt;id();
+            $table-&gt;timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('proyectos');
+    }
+};
+        </code></pre>
+      </section>
+
+      <!-- 17 · up, down y la clase anónima -->
+      <section>
+        <h2><code>up()</code> y <code>down()</code></h2>
+        <ul class="small-text">
+          <li class="fragment"><code>return new class extends Migration</code>: un objeto de una <strong>clase anónima</strong>, sin nombre, que hereda de <code>Migration</code> (3.5). Dos migraciones nunca chocan por el nombre.</li>
+          <li class="fragment"><code>up()</code> <strong>aplica</strong> el cambio: crea la tabla.</li>
+          <li class="fragment"><code>down()</code> lo <strong>deshace</strong>: deja la base de datos exactamente como estaba antes de <code>up()</code>.</li>
+        </ul>
+      </section>
+
+      <!-- 18 · Ejecutar las migraciones -->
+      <section>
+        <h2>Ejecutar las migraciones</h2>
+        <table style="font-size:0.64em">
+          <tbody>
+            <tr class="fragment"><th>migrate</th><td>El <code>up()</code> de las pendientes, en un lote nuevo</td></tr>
+            <tr class="fragment"><th>migrate:status</th><td>Aplicadas (<code>Ran</code>), con su lote, o pendientes (<code>Pending</code>)</td></tr>
+            <tr class="fragment"><th>migrate:rollback</th><td>El <code>down()</code> del último lote; con <code>--step=1</code>, de la última</td></tr>
+            <tr class="fragment"><th>migrate:reset</th><td>El <code>down()</code> de todas</td></tr>
+            <tr class="fragment"><th>migrate:refresh</th><td><code>reset</code> y <code>migrate</code></td></tr>
+            <tr class="fragment"><th>migrate:fresh</th><td><strong>Borra todas las tablas</strong>, sin <code>down()</code>, y <code>migrate</code></td></tr>
+          </tbody>
+        </table>
+        <p class="small-text muted fragment">Todas con <code>php artisan</code> delante, y todas admiten <code>--pretend</code>: muestra el SQL sin ejecutarlo.</p>
+      </section>
+
+      <!-- 19 · Dos reglas -->
+      <section>
+        <h2>Dos reglas</h2>
+        <div class="cols">
+          <div class="panel fragment">
+            <h3><code>refresh</code> y <code>fresh</code> borran los datos</h3>
+            <p class="small-text">Útiles mientras desarrollas, con datos de prueba que un <em>seeder</em> vuelve a crear (6.2). Nunca en producción.</p>
+          </div>
+          <div class="panel fpm fragment">
+            <h3>Una migración aplicada no se modifica</h3>
+            <p class="small-text"><code>migrate</code> la ve aplicada y la salta. Los cambios, en una migración nueva: como la historia de <em>git</em>, lo publicado no se reescribe.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 20 · Schema Builder -->
+      <section>
+        <h2><em>Schema Builder</em></h2>
+        <p class="small-text">La estructura se describe con la fachada <code>Schema</code>, no con SQL: <em>Laravel</em> genera el del gestor en uso, <em>MariaDB</em> o la <em>SQLite</em> de los tests.</p>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>Schema::create('tabla', fn)</th><td>Crear una tabla</td></tr>
+            <tr class="fragment"><th>Schema::table('tabla', fn)</th><td>Modificar una tabla existente</td></tr>
+            <tr class="fragment"><th>Schema::dropIfExists('tabla')</th><td>Borrar una tabla, si existe</td></tr>
+            <tr class="fragment"><th>Schema::hasTable('tabla')</th><td>Comprobar si existe (también <code>hasColumn</code>)</td></tr>
+          </tbody>
+        </table>
+        <p class="small-text muted fragment">La función recibe un <code>Blueprint</code>, el "plano" de la tabla, con un método por tipo de columna.</p>
+      </section>
+
+      <!-- 21 · Tipos (1/2) -->
+      <section>
+        <h2>Tipos de columna (1/2)</h2>
+        <table style="font-size:0.58em">
+          <thead>
+            <tr><th>Método</th><th>En <em>MariaDB</em></th><th>Para qué</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>id()</code></td><td><code>BIGINT UNSIGNED AUTO_INCREMENT</code>, PK</td><td>El <code>id</code></td></tr>
+            <tr><td><code>string('nombre', 100)</code></td><td><code>VARCHAR(100)</code>; sin longitud, 255</td><td>Textos cortos</td></tr>
+            <tr><td><code>char('codigo', 4)</code></td><td><code>CHAR(4)</code></td><td>Longitud fija</td></tr>
+            <tr><td><code>text('descripcion')</code></td><td><code>TEXT</code></td><td>Textos largos</td></tr>
+            <tr><td><code>integer('horas')</code></td><td><code>INT</code></td><td>Enteros</td></tr>
+            <tr><td><code>unsignedBigInteger('docente_id')</code></td><td><code>BIGINT UNSIGNED</code></td><td>El <code>id</code> de otra tabla</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 22 · Tipos (2/2) -->
+      <section>
+        <h2>Tipos de columna (2/2)</h2>
+        <table style="font-size:0.58em">
+          <thead>
+            <tr><th>Método</th><th>En <em>MariaDB</em></th><th>Para qué</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>decimal('nota', 4, 2)</code></td><td><code>DECIMAL(4,2)</code></td><td>Decimales exactos</td></tr>
+            <tr><td><code>boolean('activo')</code></td><td><code>TINYINT(1)</code></td><td>Sí o no</td></tr>
+            <tr><td><code>date()</code>, <code>dateTime()</code></td><td><code>DATE</code>, <code>DATETIME</code></td><td>Fechas</td></tr>
+            <tr><td><code>json('metadatos')</code></td><td><code>LONGTEXT</code> que comprueba el JSON</td><td>Un array de PHP</td></tr>
+            <tr><td><code>enum('estado', […])</code></td><td><code>ENUM(…)</code></td><td>Una lista cerrada</td></tr>
+            <tr><td><code>timestamps()</code></td><td><code>created_at</code>, <code>updated_at</code></td><td>Creación y cambio</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 23 · Modificadores -->
+      <section>
+        <h2>Modificadores</h2>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>-&gt;nullable()</th><td>Admite <code>NULL</code>. Sin él, la columna es obligatoria</td></tr>
+            <tr class="fragment"><th>-&gt;default(valor)</th><td>El valor si no se indica otro</td></tr>
+            <tr class="fragment"><th>-&gt;unique()</th><td>No se puede repetir: un índice único</td></tr>
+            <tr class="fragment"><th>-&gt;index()</th><td>Un índice, para buscar más rápido</td></tr>
+            <tr class="fragment"><th>-&gt;after('columna')</th><td>Detrás de esa columna (solo <em>MariaDB</em> y <em>MySQL</em>)</td></tr>
+          </tbody>
+        </table>
+        <pre class="compacto fragment"><code class="language-php" data-trim>
+$table-&gt;unique(['codigo', 'familia_id']);   // no se repite la pareja
+        </code></pre>
+      </section>
+
+      <!-- 24 · La tabla proyectos -->
+      <section>
+        <h2>La tabla <code>proyectos</code></h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="3-5|5|3|6">
+Schema::create('proyectos', function (Blueprint $table) {
+    $table-&gt;id();
+    $table-&gt;unsignedBigInteger('docente_id');
+    $table-&gt;string('nombre', 100);
+    $table-&gt;string('dominio', 60)-&gt;unique();
+    $table-&gt;json('metadatos')-&gt;nullable();
+    $table-&gt;timestamps();
+});
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment">Longitudes de <code>ProyectoRequest</code> (5.6): validación y tabla, de acuerdo.</li>
+          <li class="fragment">El dominio, el repositorio de <em>GitHub</em>: el índice único lo garantiza en la propia base de datos.</li>
+          <li class="fragment"><code>docente_id</code>: que el usuario exista, con una clave ajena en 6.3.</li>
+          <li class="fragment"><code>metadatos</code>: el array de 5.5, como JSON. En 6.2, el modelo lo devolverá como array.</li>
+        </ul>
+      </section>
+
+      <!-- 25 · Modificar una tabla -->
+      <section>
+        <h2>Modificar una tabla</h2>
+        <pre class="compacto"><code class="language-bash" data-trim>
+php artisan make:migration add_nombre_apellidos_to_users_table
+        </code></pre>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1-6|8-13">
+public function up(): void
+{
+    Schema::table('users', function (Blueprint $table) {
+        $table-&gt;string('nombre', 50)-&gt;nullable()-&gt;after('name');
+        $table-&gt;string('apellidos', 100)-&gt;nullable()-&gt;after('nombre');
+    });
+}
+public function down(): void
+{
+    Schema::table('users', function (Blueprint $table) {
+        $table-&gt;dropColumn(['nombre', 'apellidos']);
+    });
+}
+        </code></pre>
+        <p class="small-text muted fragment"><code>nullable()</code>: los usuarios que ya existen no tienen ni nombre ni apellidos.</p>
+      </section>
+
+      <!-- 26 · Claves ajenas -->
+      <section>
+        <h2>Claves ajenas</h2>
+        <p class="small-text">Que el <code>docente_id</code> de un proyecto sea el <code>id</code> de un usuario:</p>
+        <pre class="compacto"><code class="language-php" data-trim>
+$table-&gt;foreign('docente_id')-&gt;references('id')-&gt;on('users');
+        </code></pre>
+        <p class="small-text fragment">O, si la columna se crea en ese momento, en una línea:</p>
+        <pre class="compacto fragment"><code class="language-php" data-trim>
+$table-&gt;foreignId('docente_id')-&gt;constrained('users');
+        </code></pre>
+        <p class="small-text fragment">En el <code>down()</code>, antes que la columna: <code>$table-&gt;dropForeign(['docente_id']);</code></p>
+      </section>
+
+      <!-- 27 · Al borrar -->
+      <section>
+        <h2>Al borrar el usuario…</h2>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>-&gt;restrictOnDelete()</th><td>…el gestor lo impide mientras tenga proyectos (si no se indica nada)</td></tr>
+            <tr class="fragment"><th>-&gt;cascadeOnDelete()</th><td>…se borran también sus proyectos</td></tr>
+            <tr class="fragment"><th>-&gt;nullOnDelete()</th><td>…sus proyectos quedan con <code>docente_id</code> a <code>NULL</code></td></tr>
+          </tbody>
+        </table>
+        <ul class="small-text">
+          <li class="fragment">La tabla a la que se apunta tiene que existir antes: con <em>MariaDB</em>, si no, <code>migrate</code> falla.</li>
+          <li class="fragment">En 6.1, solo las columnas. Las claves ajenas, en 6.3, con las relaciones: cada tabla se crea por separado.</li>
+        </ul>
+      </section>
+
+      <!-- 28 · Entorno -->
+      <section>
+        <h2>El entorno</h2>
+        <p class="small-text"><strong>Curso 2026/27:</strong> los ejercicios, en el <em>issue</em> de 6.1 del <em>ePortfolio</em>. En <em>marcapersonalfp</em>, la solución del docente… y el ejercicio 1 en tu máquina: cada uno tiene su <em>MariaDB</em>.</p>
+        <p class="small-text">Rama nueva, en la VM:</p>
+        <pre class="compacto"><code class="language-bash" data-trim>
+git switch main
+git pull upstream main
+git switch -c RA6_1
+        </code></pre>
+      </section>
+
+      <!-- 29 · Ejercicios 1-3 -->
+      <section>
+        <h2>Ejercicios (1/2)</h2>
+        <ol class="pasos compacta">
+          <li><strong>La base de datos.</strong> <code>marcapersonalfp</code> y su usuario; el <code>.env</code>; <code>migrate</code> y <code>db:show</code>. En <code>.env.example</code>, las mismas <code>DB_…</code>, con <code>DB_PASSWORD</code> vacío.</li>
+          <li><strong>La tabla <code>proyectos</code>.</strong> Su migración; en <em>phpMyAdmin</em>, <strong>Estructura</strong>: tipos, nulos y el índice único.</li>
+          <li><strong>Nombre y apellidos</strong> en <code>users</code>, con una migración nueva.</li>
+        </ol>
+      </section>
+
+      <!-- 30 · Ejercicios 4-6 -->
+      <section>
+        <h2>Ejercicios (2/2)</h2>
+        <ol class="pasos compacta" start="4">
+          <li><strong>Ida y vuelta.</strong> <code>migrate:status</code>, <code>migrate:rollback --step=1</code> y <code>migrate</code>. ¿En qué lote queda?</li>
+          <li><strong>El catálogo.</strong> Familias, ciclos y módulos, en el <em>issue</em>. Opcional: <code>reconocimientos</code> o <code>actividades</code> (5.5).</li>
+          <li><strong>Investiga.</strong> <code>rollback --pretend</code> y el tipo de <code>metadatos</code>; cambiar una migración aplicada; un nombre de 150 caracteres.</li>
+        </ol>
+      </section>
+
+      <!-- 31 · Puente -->
+      <section>
+        <h2>Puente</h2>
+        <div class="cols">
+          <div class="panel">
+            <h3>En <em>v0</em></h3>
+            <p class="small-text">Los datos, escritos en el código; las altas, en la sesión hasta el <em>logout</em>. Una tabla hecha a mano en <em>phpMyAdmin</em> solo existiría en tu máquina.</p>
+          </div>
+          <div class="panel fpm fragment">
+            <h3>En <em>Laravel</em></h3>
+            <p class="small-text">La estructura viaja en <em>git</em>, junto al código que la usa, y <code>php artisan migrate</code> la reproduce en cualquier máquina.</p>
+          </div>
+        </div>
+        <p class="small-text muted fragment" style="margin-top:0.8em">Esto que haríamos a mano, el framework lo automatiza así.</p>
+      </section>
+
+      <!-- 32 · Autocorrección -->
+      <section>
+        <h2>Comprueba tu solución (opcional)</h2>
+        <ol class="pasos">
+          <li>Copia <code>RA6_1_MigracionesTest.php</code> a <code>tests/Feature/</code></li>
+          <li>En el terminal de <code>workspace</code>, ejecuta ese test:</li>
+        </ol>
+        <pre class="compacto"><code class="language-bash" data-trim>
+php artisan test --filter=RA6_1_MigracionesTest
+        </code></pre>
+        <p class="small-text">Cubre los ejercicios <strong>1 a 4</strong>. El del <code>.env</code> y tu <em>MariaDB</em> es del grupo <code>entorno</code>.</p>
+        <p class="small-text">Si todo está bien: <code class="nw">Tests: 9 passed (28 assertions)</code></p>
+      </section>
+
+      <!-- 33 · Siguiente -->
+      <section>
+        <p class="small-text muted">Siguiente</p>
+        <h2>6.2. Modelos <em>Eloquent</em>, <em>seeders</em> y consultas</h2>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/notes.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      slideNumber: 'c/t',
+      transition: 'slide',
+      // Al exportar a PDF (añadir ?print-pdf a la URL): una página por diapositiva, con todos los fragmentos visibles
+      pdfSeparateFragments: false,
+      plugins: [ RevealHighlight, RevealNotes ]
+    });
+  </script>
+</body>
+</html>

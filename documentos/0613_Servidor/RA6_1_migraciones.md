@@ -1,6 +1,8 @@
 # 6.1. Conexión a la base de datos, _migraciones_ y _Schema Builder_
 <!-- {% raw %} -->
 
+**Presentación de apoyo** (_RevealJS_): [RA6_1_migraciones_slides.html](./materiales/slides/RA6_1_migraciones_slides.html)
+
 > **Bloque 6 · Acceso a almacenes de datos (RA6).** Al terminar el Bloque 5, _marcapersonalFP_ separa la lógica de la presentación, pero sus datos siguen en arrays dentro de los controladores. Un alta se valida y se "guarda", pero desaparece al terminar la petición, como el currículo de _v0_ al cerrar la sesión (4.4). En este bloque llegan las **bases de datos**:
 >
 > - en 6.1, conectamos _Laravel_ con _MariaDB_ y creamos las tablas desde el código;
@@ -159,7 +161,9 @@ Los ficheros empiezan por la fecha y la hora de su creación, y se aplican en es
 | `0001_01_01_000001_create_cache_table.php` | `cache` y `cache_locks` |
 | `0001_01_01_000002_create_jobs_table.php` | `jobs`, `job_batches` y `failed_jobs` |
 
-<!-- DIAGRAMA: una línea de tiempo con los ficheros de database/migrations en orden; la tabla migrations con su lote; migrate aplica los pendientes (up) en un lote nuevo y migrate:rollback deshace el último lote (down), moviendo el punto hasta el que está aplicada la base de datos -->
+![Los ficheros de database/migrations, en orden, frente a la tabla migrations. Las tres migraciones de serie están aplicadas en el lote 1. Dos migraciones nuevas quedan pendientes; php artisan migrate ejecuta su up() y las apunta en el lote 2; php artisan migrate:rollback ejecuta el down() del último lote, de la última a la primera, las borra de la tabla y vuelven a estar pendientes](./images/RA6_1_migraciones.svg)
+
+El diagrama sigue dos migraciones nuevas: `migrate` las aplica en un lote nuevo, y `migrate:rollback` deshace ese lote entero y las deja otra vez pendientes.
 
 ### Crear una migración
 
