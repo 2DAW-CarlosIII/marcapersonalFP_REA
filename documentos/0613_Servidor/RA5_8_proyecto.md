@@ -467,5 +467,5 @@ Necesita `nginx` y `php-fpm` levantados, por la petición real del test de 5.1, 
 
 ---
 
-**Siguiente:** Bloque 6 — Acceso a almacenes de datos (RA6).
+**Siguiente:** Bloque 6 — [6.1. Conexión a la base de datos, _migraciones_ y _Schema Builder_](./RA6_1_migraciones.md)
 <!-- {% endraw %} -->

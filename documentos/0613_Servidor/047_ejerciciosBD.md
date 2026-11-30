@@ -16,7 +16,7 @@ Si todo va bien podremos actualizar desde _PHPMyAdmin_ y comprobar que se ha cre
 
 > Si nos diese algún error tendremos que revisar los valores indicados en el fichero `.env`. En caso de ser correctos es posible que también tengamos que reiniciar el servidor o terminal que tengamos abierto.
 
-Ahora vamos a crear la tabla que utilizaremos para almacenar los proyectos. Ejecuta el [comando de _Artisan_ para crear la migración](./042_migraciones.md#crear-una-nueva-migración) llamada `create_proyectos_table` para la tabla `proyectos`.
+Ahora vamos a crear la tabla que utilizaremos para almacenar los proyectos. Ejecuta el [comando de _Artisan_ para crear la migración](./RA6_1_migraciones.md#crear-una-migración) llamada `create_proyectos_table` para la tabla `proyectos`.
 
 > Renombra el archivo como _`[año]_[mes]_[día]`_`_000000_create_proyectos_table.php`
 
@@ -31,7 +31,7 @@ metadatos | text | sí
 
 > Recuerda que, en el método `down()` de la migración, tienes que deshacer los cambios que has hecho en el método `up()`, en este caso, sería eliminar la tabla.
 
-Por último, ejecutaremos el [comando de _Artisan_ que añade las nuevas migraciones](./042_migraciones.md#ejecutar-migraciones) y comprobaremos que la tabla se ha creado correctamente con los campos que le hemos indicado.
+Por último, ejecutaremos el [comando de _Artisan_ que añade las nuevas migraciones](./RA6_1_migraciones.md#ejecutar-las-migraciones) y comprobaremos que la tabla se ha creado correctamente con los campos que le hemos indicado.
 
 ## Ejercicio 2 - Modelo de datos
 
