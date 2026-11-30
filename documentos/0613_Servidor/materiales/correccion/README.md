@@ -17,7 +17,7 @@ En cada _pull request_ que se abre, se reabre o recibe nuevos _commits_:
 
 1. Descarga el código del _pull request_ en una máquina limpia de _GitHub_.
 2. Restaura `phpunit.xml` y `tests/TestCase.php` desde la rama base, para que el alumno no pueda cambiar cómo se ejecutan los tests.
-3. Prepara la aplicación igual que en 5.1, con _SQLite_: `composer install`, `.env` a partir de `.env.example`, clave y migraciones. Además, compila los estilos con `npm run build`.
+3. Prepara la aplicación igual que en 5.1, con _SQLite_: `composer install`, `.env` a partir de `.env.example`, clave y migraciones. Desde el Bloque 6, `.env.example` documenta la conexión con _MariaDB_, que en _GitHub_ no hay: el flujo cambia en el `.env` la conexión a `sqlite` y quita las demás variables `DB_…`. Además, compila los estilos con `npm run build`.
 4. Deduce del nombre de la rama **qué ejercicio** se corrige (tabla siguiente) y descarga del REA los **tests oficiales** de los _issues_: el de ese ejercicio y los de los _issues_ anteriores. Antes, borra las copias del alumno, que podrían estar modificadas.
 5. Ejecuta el test del ejercicio (solo su `#[Group]`, si es un _sub-issue_), que es el que **cuenta para la nota**, y después los de los _issues_ anteriores, que deben **seguir pasando**. En los dos casos, con `--exclude-group=entorno`. Si falla cualquiera de ellos, la ejecución sale en rojo.
 6. Guarda el resultado (dos JUnit XML y un `meta.json` con el repositorio, el número del _pull request_, el autor, la rama y el ejercicio) como **artefacto** de la ejecución, durante 90 días.
@@ -32,17 +32,23 @@ En cada _pull request_ que se abre, se reabre o recibe nuevos _commits_:
 | `RA5_5_evidencias` | `RA5_5_evidencias` | `RA5_5_RecursosTest --group=evidencias` (igual con los otros tres recursos, y en `RA5_6_…` y `RA5_7_…`) |
 | `RA5_6` desde el repositorio del grupo (integración, hacia `main`) | ninguno | El test completo del apartado, sin `--group`, y los de los _issues_ anteriores: comprueba que todo funciona junto, pero no cuenta para la nota |
 | `RA5_8`, sin _issue_ | ninguno | Solo los tests de los _issues_ anteriores, con un aviso |
+| `RA6_1`, `RA6_1_evidencias`… | `RA6_1_principal`, `RA6_1_evidencias`… | Igual que en 5.5, con `RA6_1_TablasTest`. Los _issues_ anteriores son todos los de los bloques anteriores y los del mismo bloque con un número menor |
 | Cualquier otra | ninguno | Todos los tests, con un aviso: no cuentan para la nota |
 
-Detrás del nombre se admite un sufijo con guion (`RA5_3-arreglo`, `RA5_5_evidencias-v2`). El _issue_ del 5.4 es el de 5.4.1 (la plantilla), en la rama `RA5_4`.
+Las ramas se reconocen desde `RA5_1` hasta `RA9_9`. Detrás del nombre se admite un sufijo con guion (`RA5_3-arreglo`, `RA5_5_evidencias-v2`). El _issue_ del 5.4 es el de 5.4.1 (la plantilla), en la rama `RA5_4`.
 
 **La rama de integración.** En los _issues_ con _sub-issues_, el principal y los _sub-issues_ se fusionan en la rama `RA5_x` del repositorio del grupo, y esta llega a `main` en un último _pull request_. El flujo lo distingue porque su rama está en el propio repositorio del grupo, y no en un _fork_. Por eso el alumnado trabaja siempre en su _fork_: un _pull request_ desde una rama del repositorio del grupo no cuenta para la nota.
 
-Los tests que conoce el flujo están en su variable `TESTS_EPORTFOLIO`. **Cuando se redacta el test de un _issue_ nuevo** (5.6, 5.7…), hay que añadirlo a esa lista en [`correccion.yml`](./correccion.yml) y actualizar el flujo en los repositorios de los grupos (ver "Puesta en marcha"). Si el test tiene un `#[Group]` por _sub-issue_, el flujo los reconoce solo: basta con que cada rama lleve el nombre del grupo, como en 5.5.
+Los tests que conoce el flujo están en su variable `TESTS_EPORTFOLIO`. **Cuando se redacta el test de un _issue_ nuevo** (5.6, 5.7, 6.1…), hay que añadirlo a esa lista en [`correccion.yml`](./correccion.yml) y actualizar el flujo en los repositorios de los grupos (ver "Puesta en marcha"). Si el test tiene un `#[Group]` por _sub-issue_, el flujo los reconoce solo: basta con que cada rama lleve el nombre del grupo, como en 5.5.
 
 ### El grupo `entorno`
 
-Algunas comprobaciones dependen de la máquina virtual de cada alumno, no del código que sube, y no se pueden hacer en _GitHub_. Llevan el atributo `#[Group('entorno')]` y el flujo las excluye. En los _issues_ del _ePortfolio_, de momento solo una: en 5.2, `test_configuracion_regional_del_env`, porque `APP_LOCALE` y `APP_FAKER_LOCALE` del `.env` no se suben. El alumnado la sigue ejecutando en su máquina, y la revisa el compañero.
+Algunas comprobaciones dependen de la máquina virtual de cada alumno, no del código que sube, y no se pueden hacer en _GitHub_. Llevan el atributo `#[Group('entorno')]` y el flujo las excluye. En los _issues_ del _ePortfolio_, de momento dos:
+
+- en 5.2, `test_configuracion_regional_del_env`, porque `APP_LOCALE` y `APP_FAKER_LOCALE` del `.env` no se suben;
+- en 6.1, `test_el_eportfolio_usa_mariadb_con_su_propio_usuario`, porque lee el `.env` y se conecta a la _MariaDB_ del alumno. Lleva también el grupo `principal`, para que `--group=principal` lo ejecute en su máquina.
+
+El alumnado las sigue ejecutando en su máquina, y las revisa el compañero.
 
 Si un ejercicio solo tiene comprobaciones del grupo `entorno`, su _pull request_ termina en verde con el aviso "Este ejercicio no tiene tests automáticos", y no aparece en los CSV. Si no se encuentra ningún test por otro motivo (por ejemplo, un error fatal de la aplicación), la ejecución sí falla.
 
