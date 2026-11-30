@@ -73,8 +73,11 @@ bloque = "Bloque"
 nombre = "marcapersonalfp2627"
 repo = "marcapersonalfp2627"
 referencia = true
-# La tabla de evidencias solo está en el ePortfolio: su sub-issue no va a marcapersonalfp.
-omitir_issues = ["RA5_5_recursos.md#1", "RA5_6_validacion.md#1", "RA5_7_usuarios.md#1"]
+# La tabla de evidencias solo está en el ePortfolio: su sub-issue no va a marcapersonalfp. En 6.1,
+# tampoco el principal (la base de datos eportfolio y la tabla de tareas): en marcapersonalfp, la
+# conexión es el ejercicio 1 del apartado.
+omitir_issues = ["RA5_5_recursos.md#1", "RA5_6_validacion.md#1", "RA5_7_usuarios.md#1",
+                 "RA6_1_tablas.md#0", "RA6_1_tablas.md#1"]
 
 [[destinos]]
 nombre = "26_27_Grupo 1"
@@ -178,7 +181,32 @@ horas = 30
 [[bloques]]
 numero = 6
 titulo = "Acceso a almacenes de datos"
+# 24 h en el PLAN, planificadas sobre 20: cuatro apartados de 4 h (2 de clase y 2 de issue).
 horas = 16
+
+  [[bloques.apartados]]
+  numero = "6.1"
+  titulo = "Conexión a la base de datos, migraciones y Schema Builder"
+  horas = 4
+  issue = "RA6_1_tablas.md"
+
+  [[bloques.apartados]]
+  numero = "6.2"
+  titulo = "Modelos Eloquent, seeders y consultas"
+  horas = 4
+  borrador = true
+
+  [[bloques.apartados]]
+  numero = "6.3"
+  titulo = "Relaciones"
+  horas = 4
+  borrador = true
+
+  [[bloques.apartados]]
+  numero = "6.4"
+  titulo = "Altas, cambios y bajas; transacciones y bloqueos"
+  horas = 4
+  borrador = true
 
 [[bloques]]
 numero = 7
