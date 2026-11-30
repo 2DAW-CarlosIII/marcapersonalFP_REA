@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="Los ficheros de database/migrations, en orden, frente a la tabla migrations. Las tres migraciones de serie están aplicadas en el lote 1. Se crean dos migraciones nuevas, pendientes. php artisan migrate ejecuta su up() y las apunta en el lote 2. php artisan migrate:rollback ejecuta el down() del último lote, de la última a la primera, las borra de la tabla migrations y vuelven a estar pendientes" font-family="'Source Sans Pro', Helvetica, Arial, sans-serif">
+  <title>Los ficheros de database/migrations, en orden, frente a la tabla migrations. Las tres migraciones de serie están aplicadas en el lote 1. Se crean dos migraciones nuevas, pendientes. php artisan migrate ejecuta su up() y las apunta en el lote 2. php artisan migrate:rollback ejecuta el down() del último lote, de la última a la primera, las borra de la tabla migrations y vuelven a estar pendientes</title>
+  <defs>
+    <marker id="m61-fl-verde" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#059669"/></marker>
+    <marker id="m61-fl-rojo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#DC2626"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="400" rx="14" fill="#F8FAFC"/>
+
+  <!-- Los ficheros de database/migrations -->
+  <text x="20" y="36" font-size="15" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#1E3A8A">database/migrations/</text>
+  <rect x="20" y="54" width="450" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="30" y="74" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#1F2937">0001_01_01_000000_create_users_table.php</text>
+  <rect x="20" y="94" width="450" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="30" y="114" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#1F2937">0001_01_01_000001_create_cache_table.php</text>
+  <rect x="20" y="134" width="450" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="30" y="154" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#1F2937">0001_01_01_000002_create_jobs_table.php</text>
+  <rect x="410" y="60" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+  <text x="437" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+  <rect x="410" y="100" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+  <text x="437" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+  <rect x="410" y="140" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+  <text x="437" y="154" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+
+  <!-- La tabla migrations -->
+  <text x="580" y="22" font-size="15" font-weight="700" fill="#B45309">tabla <tspan font-family="'Source Code Pro', Consolas, monospace">migrations</tspan></text>
+  <text x="598" y="45" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#92400E">id</text>
+  <text x="618" y="45" font-size="11" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#92400E">migration</text>
+  <text x="920" y="45" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#92400E">batch</text>
+  <rect x="580" y="54" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="598" y="74" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">1</text>
+  <text x="618" y="74" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">…_create_users_table</text>
+  <text x="920" y="74" text-anchor="middle" font-size="12" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#78350F">1</text>
+  <rect x="580" y="94" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="598" y="114" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">2</text>
+  <text x="618" y="114" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">…_create_cache_table</text>
+  <text x="920" y="114" text-anchor="middle" font-size="12" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#78350F">1</text>
+  <rect x="580" y="134" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="598" y="154" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">3</text>
+  <text x="618" y="154" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">…_create_jobs_table</text>
+  <text x="920" y="154" text-anchor="middle" font-size="12" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#78350F">1</text>
+
+  <!-- La terminal -->
+  <rect x="20" y="292" width="925" height="96" rx="10" fill="#1F2937"/>
+
+  <!-- Hasta dónde está aplicada la base de datos: baja con migrate -->
+  <g transform="translate(0 80)">
+    <path d="M20 170 L 945 170" stroke="#2563EB" stroke-width="2" stroke-dasharray="7 5"/>
+    <rect x="475" y="160" width="100" height="20" rx="10" fill="#DBEAFE" stroke="#2563EB"/>
+    <text x="525" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3A8A">estado de la BD</text>
+  </g>
+
+  <!-- 1 · Dos migraciones nuevas, pendientes -->
+  <g>
+    <rect x="20" y="174" width="450" height="32" rx="6" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+    <text x="30" y="194" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#1E3A8A">2026_12_03_100000_create_proyectos_table.php</text>
+    <rect x="20" y="214" width="450" height="32" rx="6" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+    <text x="30" y="234" font-size="10.5" font-family="'Source Code Pro', Consolas, monospace" fill="#1E3A8A">2026_12_03_100500_add_nombre_apellidos_to_users_table.php</text>
+    <rect x="410" y="180" width="54" height="20" rx="10" fill="#F3F4F6" stroke="#9CA3AF"/>
+    <text x="437" y="194" text-anchor="middle" font-size="10" font-weight="700" fill="#4B5563">Pending</text>
+    <rect x="410" y="220" width="54" height="20" rx="10" fill="#F3F4F6" stroke="#9CA3AF"/>
+    <text x="437" y="234" text-anchor="middle" font-size="10" font-weight="700" fill="#4B5563">Pending</text>
+    <circle cx="40" cy="317" r="11" fill="#3B82F6"/><text x="40" y="322" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">1</text>
+    <text x="62" y="322" font-size="13" font-family="'Source Code Pro', Consolas, monospace" fill="#E5E7EB">$ php artisan make:migration … <tspan x="330" fill="#9CA3AF"># dos ficheros nuevos: pendientes</tspan></text>
+  </g>
+
+  <!-- 2 · migrate: up() de las pendientes, en el lote 2 -->
+  <g>
+    <path d="M474 190 L 574 190" stroke="#059669" stroke-width="3" marker-end="url(#m61-fl-verde)"/>
+    <path d="M474 230 L 574 230" stroke="#059669" stroke-width="3" marker-end="url(#m61-fl-verde)"/>
+    <text x="525" y="215" text-anchor="middle" font-size="13" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#047857">up()</text>
+    <rect x="406" y="178" width="62" height="24" fill="#EFF6FF"/>
+    <rect x="406" y="218" width="62" height="24" fill="#EFF6FF"/>
+    <rect x="410" y="180" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+    <text x="437" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+    <rect x="410" y="220" width="54" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+    <text x="437" y="234" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Ran</text>
+    <rect x="580" y="174" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+    <text x="598" y="194" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">4</text>
+    <text x="618" y="194" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">…_create_proyectos_table</text>
+    <text x="920" y="194" text-anchor="middle" font-size="12" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#B45309">2</text>
+    <rect x="580" y="214" width="365" height="32" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+    <text x="598" y="234" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">5</text>
+    <text x="618" y="234" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">…_add_nombre_apellidos_to_users_table</text>
+    <text x="920" y="234" text-anchor="middle" font-size="12" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#B45309">2</text>
+    <circle cx="40" cy="344" r="11" fill="#059669"/><text x="40" y="349" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">2</text>
+    <text x="62" y="349" font-size="13" font-family="'Source Code Pro', Consolas, monospace" fill="#E5E7EB">$ php artisan migrate <tspan x="330" fill="#9CA3AF"># up() de las pendientes, en el lote 2</tspan></text>
+  </g>
+
+  <!-- 3 · migrate:rollback: down() del último lote, de la última a la primera -->
+  <g>
+    <rect x="472" y="176" width="106" height="68" fill="#F8FAFC"/>
+    <path d="M576 230 L 476 230" stroke="#DC2626" stroke-width="3" marker-end="url(#m61-fl-rojo)"/>
+    <path d="M576 190 L 476 190" stroke="#DC2626" stroke-width="3" marker-end="url(#m61-fl-rojo)"/>
+    <text x="525" y="215" text-anchor="middle" font-size="13" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#B91C1C">down()</text>
+    <rect x="406" y="178" width="62" height="24" fill="#EFF6FF"/>
+    <rect x="406" y="218" width="62" height="24" fill="#EFF6FF"/>
+    <rect x="410" y="180" width="54" height="20" rx="10" fill="#F3F4F6" stroke="#9CA3AF"/>
+    <text x="437" y="194" text-anchor="middle" font-size="10" font-weight="700" fill="#4B5563">Pending</text>
+    <rect x="410" y="220" width="54" height="20" rx="10" fill="#F3F4F6" stroke="#9CA3AF"/>
+    <text x="437" y="234" text-anchor="middle" font-size="10" font-weight="700" fill="#4B5563">Pending</text>
+    <rect x="580" y="174" width="365" height="72" rx="6" fill="#F8FAFC" fill-opacity="0.65"/>
+    <path d="M588 190 L 937 190" stroke="#DC2626" stroke-width="2"/>
+    <path d="M588 230 L 937 230" stroke="#DC2626" stroke-width="2"/>
+    <rect x="15" y="247" width="935" height="14" fill="#F8FAFC"/>
+    <rect x="472" y="240" width="106" height="24" fill="#F8FAFC"/>
+    <path d="M20 170 L 945 170" stroke="#2563EB" stroke-width="2" stroke-dasharray="7 5"/>
+    <rect x="475" y="160" width="100" height="20" rx="10" fill="#DBEAFE" stroke="#2563EB"/>
+    <text x="525" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3A8A">estado de la BD</text>
+    <circle cx="40" cy="371" r="11" fill="#DC2626"/><text x="40" y="376" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">3</text>
+    <text x="62" y="376" font-size="13" font-family="'Source Code Pro', Consolas, monospace" fill="#E5E7EB">$ php artisan migrate:rollback <tspan x="330" fill="#9CA3AF"># down() del lote 2, de la última a la primera</tspan></text>
+  </g>
+
+</svg>
