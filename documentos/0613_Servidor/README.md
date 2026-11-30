@@ -81,22 +81,12 @@ Reconstruimos _marcapersonalFP_ con _Laravel_, separando la lógica de negocio d
 
 ## Bloque 6. Acceso a almacenes de datos (RA6)
 
-1. [Base de datos](./04_basesDatos.md)
-    1. [Configuración inicial](./041_configuracionInicial.md)
-    2. [Migraciones](./042_migraciones.md)
-    3. [Schema Builder](./043_schemaBuilder.md)
-    4. [Modelos de datos mediante ORM](./044_modelosORM.md)
-    5. [Inicialización de la base de datos (Seeding)](./045_databaseSeeding.md)
-    6. [Constructor de consultas (Query Builder)](./046_queryBuilder.md)
-    7. [Ejercicios](./047_ejerciciosBD.md): [FamiliaProfesional](./0471_BDFamiliaProfesional.md) · [Currículos](./0472_BDCurriculo.md) · [Reconocimientos](./0473_BDReconocimiento.md) · [Actividades](./0474_BDActividad.md) · [Crear/modificar](./0475_crearModificarFamiliaProfesional.md) · [Ficheros](./0476_utilizarFicheros.md)
-    8. 🔁 [Usuarios: migración, registro y _seeder_](./052_ejerciciosUsers.md) (procede de los antiguos ejercicios de _Breeze_; la instalación está en [5.7](./RA5_7_breeze.md))
-2. [Relaciones entre modelos](./08_relaciones.md)
-    1. [Uno a uno](./081_relaciones_unoAuno.md)
-    2. [Uno a muchos](./082_relaciones_unoAmuchos.md)
-    3. [Muchos a muchos](./083_relaciones_muchosAmuchos.md)
-    4. [Insertar y actualizar con relaciones](./084_DML_Relaciones.md)
-    5. [Ejercicios](./085_ejerciciosRelaciones.md)
-3. 🆕 Transacciones y **bloqueos** (la sección de transacciones ya existe en [Query Builder](./046_queryBuilder.md); falta bloqueos)
+Los datos de _marcapersonalFP_ salen de los arrays y pasan a una base de datos _MariaDB_.
+
+1. [Conexión a la base de datos, _migraciones_ y _Schema Builder_](./RA6_1_migraciones.md)
+2. 🔁 Modelos _Eloquent_, _seeders_ y consultas: [Modelos de datos mediante ORM](./044_modelosORM.md) · [Inicialización de la base de datos (Seeding)](./045_databaseSeeding.md) · [Ejercicios](./047_ejerciciosBD.md) · [Usuarios: registro y _seeder_](./052_ejerciciosUsers.md)
+3. 🔁 Relaciones: [Relaciones entre modelos](./08_relaciones.md) · [Uno a uno](./081_relaciones_unoAuno.md) · [Uno a muchos](./082_relaciones_unoAmuchos.md) · [Muchos a muchos](./083_relaciones_muchosAmuchos.md) · [Insertar y actualizar con relaciones](./084_DML_Relaciones.md) · [Ejercicios](./085_ejerciciosRelaciones.md)
+4. 🔁 Altas, cambios y bajas; transacciones y **bloqueos**; pruebas: [Constructor de consultas (Query Builder)](./046_queryBuilder.md) · Ejercicios: [FamiliaProfesional](./0471_BDFamiliaProfesional.md) · [Currículos](./0472_BDCurriculo.md) · [Reconocimientos](./0473_BDReconocimiento.md) · [Actividades](./0474_BDActividad.md) · [Crear/modificar](./0475_crearModificarFamiliaProfesional.md) · [Ficheros](./0476_utilizarFicheros.md) (pasará al Bloque 7)
 
 ## Bloque 7. Servicios web reutilizables (RA7)
 
