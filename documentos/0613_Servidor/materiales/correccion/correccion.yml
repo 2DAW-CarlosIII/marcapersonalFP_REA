@@ -5,8 +5,8 @@
 # de cada pull request y guarda el resultado (JUnit XML + metadatos) como artefacto. El script
 # recoger_notas.py reúne esos artefactos en un CSV de calificaciones.
 #
-# El nombre de la rama dice qué se corrige: RA5_x es el issue del apartado x, y RA5_x_recurso,
-# su sub-issue "recurso" (el #[Group] del mismo nombre en el test). Si el test tiene grupos y la
+# El nombre de la rama dice qué se corrige: RAn_x es el issue del apartado n.x (RA5_7, RA6_1…), y
+# RAn_x_recurso, su sub-issue "recurso" (el #[Group] del mismo nombre en el test). Si el test tiene grupos y la
 # rama no lleva sufijo, se corrige el grupo principal. Ese test es el que cuenta para la nota;
 # los de los issues anteriores se ejecutan también, para comprobar que nada se ha roto.
 #
@@ -37,7 +37,7 @@ env:
   # Actions → Variables) con el hash de un commit; si no existe, se usa master.
   REA_TESTS: https://raw.githubusercontent.com/2DAW-CarlosIII/marcapersonalFP_REA/${{ vars.REA_REF || 'master' }}/documentos/0613_Servidor/materiales/ejercicios-laravel/issues
   # Los tests de los issues, en orden. Cada test nuevo de un issue se añade aquí.
-  TESTS_EPORTFOLIO: RA5_2_ConfiguracionTest RA5_3_DireccionesTest RA5_4_PlantillaTest RA5_5_RecursosTest RA5_6_ValidacionTest RA5_7_UsuariosTest
+  TESTS_EPORTFOLIO: RA5_2_ConfiguracionTest RA5_3_DireccionesTest RA5_4_PlantillaTest RA5_5_RecursosTest RA5_6_ValidacionTest RA5_7_UsuariosTest RA6_1_TablasTest
 
 jobs:
   tests:
@@ -88,6 +88,8 @@ jobs:
         working-directory: app
         run: |
           cp .env.example .env
+          # Desde el Bloque 6, .env.example documenta MariaDB, que aquí no hay: se usa SQLite.
+          sed -i -E 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/; /^DB_(HOST|PORT|DATABASE|USERNAME|PASSWORD)=/d' .env
           php artisan key:generate
           touch database/database.sqlite
           php artisan migrate --force
@@ -100,22 +102,23 @@ jobs:
           CABEZA: ${{ github.event.pull_request.head.repo.full_name }}
           REPOSITORIO: ${{ github.repository }}
         run: |
-          # RA5_x, RA5_x_recurso, RA5_x-arreglo… Si la rama no sigue el nombre, no hay ejercicio
+          # RA6_1, RA6_1_recurso, RA6_1-arreglo… Si la rama no sigue el nombre, no hay ejercicio
           # que puntuar, y se ejecutan todos los tests como comprobación.
-          if [[ "$RAMA" =~ ^RA5_([1-9])(.*)$ ]]; then
-            n="${BASH_REMATCH[1]}"; sufijo="${BASH_REMATCH[2]#[_-]}"
+          if [[ "$RAMA" =~ ^RA([5-9])_([1-9])(.*)$ ]]; then
+            b="${BASH_REMATCH[1]}"; n="${BASH_REMATCH[2]}"; sufijo="${BASH_REMATCH[3]#[_-]}"
+            orden=$((b * 100 + n))
           else
-            n=99; sufijo=""
-            echo "::warning::La rama no se llama RA5_x: se ejecutan todos los tests, pero no cuentan para la nota."
+            b=""; n=99; sufijo=""; orden=9999
+            echo "::warning::La rama no se llama RAn_x: se ejecutan todos los tests, pero no cuentan para la nota."
           fi
 
-          rm -f tests/Feature/RA5_*Test.php
+          rm -f tests/Feature/RA[0-9]_*Test.php
           actual=""; anteriores=""
           for test in $TESTS_EPORTFOLIO; do
-            [[ "$test" =~ ^RA5_([0-9]+)_ ]] || continue
-            m="${BASH_REMATCH[1]}"
-            if [ "$m" -lt "$n" ]; then anteriores="$anteriores $test"
-            elif [ "$m" -eq "$n" ]; then actual="$test"
+            [[ "$test" =~ ^RA([0-9]+)_([0-9]+)_ ]] || continue
+            m=$((BASH_REMATCH[1] * 100 + BASH_REMATCH[2]))
+            if [ "$m" -lt "$orden" ]; then anteriores="$anteriores $test"
+            elif [ "$m" -eq "$orden" ]; then actual="$test"
             else continue
             fi
             curl -fsSL "$REA_TESTS/$test.php" -o "tests/Feature/$test.php"
@@ -123,7 +126,7 @@ jobs:
           ls tests/Feature
 
           # Integración: la rama está en el propio repositorio del grupo, no en un fork (por ejemplo,
-          # RA5_6 → main, con el issue principal y todos sus sub-issues ya fusionados en RA5_6). Se
+          # RA6_1 → main, con el issue principal y todos sus sub-issues ya fusionados en RA6_1). Se
           # ejecuta el test completo del apartado, sin --group, y no cuenta para la nota de nadie.
           integracion=""
           if [ "$CABEZA" = "$REPOSITORIO" ]; then
@@ -143,12 +146,12 @@ jobs:
               echo "::warning::La rama no indica ninguno de los issues del test ($(echo $grupos)): se corrige el test completo."
             fi
           elif [ -z "$actual" ] && [ "$n" != 99 ]; then
-            echo "::notice::El apartado 5.$n no tiene test automático en el ePortfolio."
+            echo "::notice::El apartado $b.$n no tiene test automático en el ePortfolio."
           fi
 
           ejercicio=""; apartado=""
-          if [ "$n" != 99 ]; then apartado="RA5_$n"; fi
-          if [ -n "$actual" ] && [ -z "$integracion" ]; then ejercicio="RA5_$n${grupo:+_$grupo}"; fi
+          if [ "$n" != 99 ]; then apartado="RA${b}_$n"; fi
+          if [ -n "$actual" ] && [ -z "$integracion" ]; then ejercicio="RA${b}_$n${grupo:+_$grupo}"; fi
           {
             echo "apartado=$apartado"
             echo "actual=$actual"
