@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class RA5_7_BreezeTest extends TestCase
 {
+    // Desde 6.2, los datos están en la base de datos: cada test la crea (RefreshDatabase) y la rellena con los seeders.
+    use RefreshDatabase;
+
     private const VALIDO = [
         'docente_id' => 2,
         'nombre' => 'Robótica',
@@ -20,6 +24,7 @@ class RA5_7_BreezeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed();
         $this->withoutVite();
     }
 

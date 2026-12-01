@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class RA5_4_VistasTest extends TestCase
 {
+    // Desde 6.2, los datos están en la base de datos: cada test la crea (RefreshDatabase) y la rellena con los seeders.
+    use RefreshDatabase;
+
     private const ID = 7;
 
     private const COMPONENTES_PLANTILLA = ['layout', 'header', 'main', 'footer', 'seccion', 'box', 'boton', 'icono'];
@@ -15,6 +19,7 @@ class RA5_4_VistasTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed();
         // Desde 5.7, el alta y la edición exigen sesión: estos tests entran como Ana López (4.2).
         $this->actingAs(new User(['name' => 'Ana López', 'email' => 'ana.lopez@marcapersonalfp.test']));
         // Las vistas se prueban sin los estilos; su compilación se comprueba en test_estructura_de_las_vistas.

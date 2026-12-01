@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -13,6 +14,9 @@ use Tests\TestCase;
  */
 class RA5_3_DireccionesTest extends TestCase
 {
+    // Desde 6.2, los datos están en la base de datos: cada test la crea (RefreshDatabase) y la rellena con los seeders.
+    use RefreshDatabase;
+
     private const ID = 7;
 
     private const EVIDENCIAS = ['evidencias.index', 'evidencias.show', 'evidencias.create', 'evidencias.edit'];
@@ -20,6 +24,7 @@ class RA5_3_DireccionesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed();
         // Desde 5.7, el alta y la edición exigen sesión: los tests entran como un usuario identificado.
         $this->actingAs(new User(['name' => 'Ana López', 'email' => 'ana.lopez@eportfolio.test']));
         // Si la portada ya devuelve una vista con @vite (5.4), el test no necesita los estilos compilados.

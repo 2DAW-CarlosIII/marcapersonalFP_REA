@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -22,15 +25,45 @@ use Tests\TestCase;
  */
 class RA5_5_RecursosTest extends TestCase
 {
+    // Desde 6.2, los datos están en la base de datos: cada test la crea (RefreshDatabase) y la rellena con los seeders.
+    use RefreshDatabase;
+
     private const CONTROLADORES = 'App\\Http\\Controllers\\';
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed();
         // Desde 5.7, el alta y la edición exigen sesión: los tests entran como un usuario identificado.
         $this->actingAs(new User(['name' => 'Ana López', 'email' => 'ana.lopez@eportfolio.test']));
         // Las vistas usan @vite: el test no necesita los estilos compilados.
         $this->withoutVite();
+    }
+
+    /** El controlador de cada recurso y la propiedad con su array, hasta que lee de la base de datos (6.2). */
+    private const ARRAYS = [
+        'evidencias' => ['EvidenciaController', 'evidencias'],
+        'familias-profesionales' => ['FamiliaProfesionalController', 'familiasProfesionales'],
+        'ciclos-formativos' => ['CicloFormativoController', 'ciclosFormativos'],
+        'modulos-formativos' => ['ModuloFormativoController', 'modulosFormativos'],
+    ];
+
+    /**
+     * El id del elemento que ocupa esa posición en los datos del recurso. Mientras su controlador tenga
+     * el array (Bloque 5), es la propia posición, desde 0. Desde 6.2, el controlador lee de la base de
+     * datos, y es su id: los seeders insertan los datos en ese mismo orden.
+     */
+    private function idEn(string $recurso, int $posicion): int
+    {
+        [$controlador, $propiedad] = self::ARRAYS[$recurso];
+        $tabla = str_replace('-', '_', $recurso);
+
+        if (property_exists('App\\Http\\Controllers\\' . $controlador, $propiedad) || ! Schema::hasTable($tabla)) {
+            return $posicion;
+        }
+        $primero = DB::table($tabla)->min('id');
+
+        return $primero === null ? $posicion : (int) $primero + $posicion;
     }
 
     /** Acción (Clase@método) de la ruta con ese nombre, o cadena vacía si no existe. */
@@ -66,7 +99,8 @@ class RA5_5_RecursosTest extends TestCase
     private function comprobarAltaYEdicion(string $recurso, string $tituloAlta, string $tituloEdicion): void
     {
         $this->get("/{$recurso}/create")->assertOk()->assertSeeText($tituloAlta);
-        $this->get("/{$recurso}/edit/0")->assertOk()->assertSeeText("{$tituloEdicion} 0");
+        $id = $this->idEn($recurso, 0);
+        $this->get("/{$recurso}/edit/{$id}")->assertOk()->assertSeeText("{$tituloEdicion} {$id}");
     }
 
     /** Un id que no existe en los datos, o que no es un número, da 404. */
@@ -123,14 +157,15 @@ class RA5_5_RecursosTest extends TestCase
     #[Group('evidencias')]
     public function test_evidencias_detalle(): void
     {
-        $this->get('/evidencias/show/0')
+        $id = $this->idEn('evidencias', 0);
+        $this->get("/evidencias/show/{$id}")
             ->assertOk()
-            ->assertSeeText('Evidencia 0')
+            ->assertSeeText("Evidencia {$id}")
             ->assertSee('https://example.com/evidencias/1')
             ->assertSeeText('Instalación de Laravel y desarrollo colaborativo con GitHub')
             ->assertSeeText('validada');
 
-        $this->get('/evidencias/show/4')->assertOk()->assertSeeText('Fichero de configuración propio')->assertSeeText('rechazada');
+        $this->get('/evidencias/show/' . $this->idEn('evidencias', 4))->assertOk()->assertSeeText('Fichero de configuración propio')->assertSeeText('rechazada');
     }
 
     #[Group('evidencias')]
@@ -142,7 +177,7 @@ class RA5_5_RecursosTest extends TestCase
     #[Group('evidencias')]
     public function test_evidencia_inexistente_da_404(): void
     {
-        $this->comprobarNoEncontrado('evidencias', 8);
+        $this->comprobarNoEncontrado('evidencias', 9999);
     }
 
     // Sub-issue 2: familias profesionales (FamiliaProfesionalSeeder del ePortfolio).
@@ -172,8 +207,8 @@ class RA5_5_RecursosTest extends TestCase
     #[Group('familias-profesionales')]
     public function test_familias_profesionales_detalle(): void
     {
-        $this->get('/familias-profesionales/show/0')->assertOk()->assertSeeText('ADG')->assertSeeText('ADMINISTRACIÓN Y GESTIÓN');
-        $this->get('/familias-profesionales/show/25')->assertOk()->assertSeeText('VIC')->assertSeeText('VIDRIO Y CERÁMICA');
+        $this->get('/familias-profesionales/show/' . $this->idEn('familias-profesionales', 0))->assertOk()->assertSeeText('ADG')->assertSeeText('ADMINISTRACIÓN Y GESTIÓN');
+        $this->get('/familias-profesionales/show/' . $this->idEn('familias-profesionales', 25))->assertOk()->assertSeeText('VIC')->assertSeeText('VIDRIO Y CERÁMICA');
     }
 
     #[Group('familias-profesionales')]
@@ -185,8 +220,8 @@ class RA5_5_RecursosTest extends TestCase
     #[Group('familias-profesionales')]
     public function test_familia_profesional_inexistente_da_404(): void
     {
-        // Las 26 familias tienen los id del 0 al 25.
-        $this->comprobarNoEncontrado('familias-profesionales', 26);
+        // Las 26 familias tienen los id del 0 al 25 en el array, y del 1 al 26 en la base de datos.
+        $this->comprobarNoEncontrado('familias-profesionales', 9999);
     }
 
     // Sub-issue 3: ciclos formativos (CicloFormativoSeeder del ePortfolio).
@@ -216,7 +251,7 @@ class RA5_5_RecursosTest extends TestCase
     #[Group('ciclos-formativos')]
     public function test_ciclos_formativos_detalle_con_el_codigo_de_su_familia(): void
     {
-        $this->get('/ciclos-formativos/show/0')
+        $this->get('/ciclos-formativos/show/' . $this->idEn('ciclos-formativos', 0))
             ->assertOk()
             ->assertSeeText('ACEC2')
             ->assertSeeText('Técnico en Actividades Ecuestres')
@@ -262,7 +297,7 @@ class RA5_5_RecursosTest extends TestCase
     #[Group('modulos-formativos')]
     public function test_modulos_formativos_detalle_con_el_codigo_de_su_ciclo(): void
     {
-        $this->get('/modulos-formativos/show/0')
+        $this->get('/modulos-formativos/show/' . $this->idEn('modulos-formativos', 0))
             ->assertOk()
             ->assertSeeText('0483')
             ->assertSeeText('Sistemas Informáticos')

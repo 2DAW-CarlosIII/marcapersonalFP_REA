@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Auth\Middleware\Authenticate;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -23,6 +26,9 @@ use Tests\TestCase;
  */
 class RA5_7_UsuariosTest extends TestCase
 {
+    // Desde 6.2, los datos están en la base de datos: cada test la crea (RefreshDatabase) y la rellena con los seeders.
+    use RefreshDatabase;
+
     private const CONTROLADORES = 'App\\Http\\Controllers\\';
 
     private const RECURSOS = ['evidencias', 'familias-profesionales', 'ciclos-formativos', 'modulos-formativos'];
@@ -30,8 +36,35 @@ class RA5_7_UsuariosTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed();
         // Las vistas usan @vite: el test no necesita los estilos compilados.
         $this->withoutVite();
+    }
+
+    /** El controlador de cada recurso y la propiedad con su array, hasta que lee de la base de datos (6.2). */
+    private const ARRAYS = [
+        'evidencias' => ['EvidenciaController', 'evidencias'],
+        'familias-profesionales' => ['FamiliaProfesionalController', 'familiasProfesionales'],
+        'ciclos-formativos' => ['CicloFormativoController', 'ciclosFormativos'],
+        'modulos-formativos' => ['ModuloFormativoController', 'modulosFormativos'],
+    ];
+
+    /**
+     * El id del elemento que ocupa esa posición en los datos del recurso. Mientras su controlador tenga
+     * el array (Bloque 5), es la propia posición, desde 0. Desde 6.2, el controlador lee de la base de
+     * datos, y es su id: los seeders insertan los datos en ese mismo orden.
+     */
+    private function idEn(string $recurso, int $posicion): int
+    {
+        [$controlador, $propiedad] = self::ARRAYS[$recurso];
+        $tabla = str_replace('-', '_', $recurso);
+
+        if (property_exists('App\\Http\\Controllers\\' . $controlador, $propiedad) || ! Schema::hasTable($tabla)) {
+            return $posicion;
+        }
+        $primero = DB::table($tabla)->min('id');
+
+        return $primero === null ? $posicion : (int) $primero + $posicion;
     }
 
     /** Un usuario de prueba. No se guarda en la base de datos: basta con identificarse con él. */
@@ -59,8 +92,9 @@ class RA5_7_UsuariosTest extends TestCase
     {
         $this->assertRedirigeAlLogin($this->get("/{$recurso}/create"), "GET /{$recurso}/create");
         $this->assertRedirigeAlLogin($this->post("/{$recurso}", []), "POST /{$recurso}");
-        $this->assertRedirigeAlLogin($this->get("/{$recurso}/edit/0"), "GET /{$recurso}/edit/0");
-        $this->assertRedirigeAlLogin($this->put("/{$recurso}/edit/0", []), "PUT /{$recurso}/edit/0");
+        $id = $this->idEn($recurso, 0);
+        $this->assertRedirigeAlLogin($this->get("/{$recurso}/edit/{$id}"), "GET /{$recurso}/edit/{$id}");
+        $this->assertRedirigeAlLogin($this->put("/{$recurso}/edit/{$id}", []), "PUT /{$recurso}/edit/{$id}");
 
         foreach (['create', 'store', 'edit', 'update'] as $accion) {
             $middleware = Route::getRoutes()->getByName("{$recurso}.{$accion}")?->gatherMiddleware() ?? [];
@@ -75,7 +109,7 @@ class RA5_7_UsuariosTest extends TestCase
     /** Sin sesión, el listado y el detalle del recurso siguen respondiendo. */
     private function comprobarPublicas(string $recurso): void
     {
-        foreach (["/{$recurso}", "/{$recurso}/show/0"] as $direccion) {
+        foreach (["/{$recurso}", "/{$recurso}/show/" . $this->idEn($recurso, 0)] as $direccion) {
             $this->assertSame(200, $this->get($direccion)->getStatusCode(), "Sin sesión, {$direccion} debe seguir siendo pública: no le apliques auth.");
         }
     }
@@ -86,21 +120,22 @@ class RA5_7_UsuariosTest extends TestCase
         $this->actingAs($this->usuario());
 
         $this->get("/{$recurso}/create")->assertOk();
-        $this->get("/{$recurso}/edit/0")->assertOk();
+        $this->get("/{$recurso}/edit/" . $this->idEn($recurso, 0))->assertOk();
     }
 
     /** Los enlaces al alta (en el listado) y a la edición (en el detalle) solo se muestran con sesión. */
     private function comprobarEnlaces(string $recurso): void
     {
         $alta = route("{$recurso}.create");
-        $edicion = route("{$recurso}.edit", 0);
+        $id = $this->idEn($recurso, 0);
+        $edicion = route("{$recurso}.edit", $id);
 
         $this->assertStringNotContainsString($alta, (string) $this->get("/{$recurso}")->getContent(), "Sin sesión, el listado no debe enlazar con el alta: usa @auth.");
-        $this->assertStringNotContainsString($edicion, (string) $this->get("/{$recurso}/show/0")->getContent(), "Sin sesión, el detalle no debe enlazar con la edición: usa @auth.");
+        $this->assertStringNotContainsString($edicion, (string) $this->get("/{$recurso}/show/{$id}")->getContent(), "Sin sesión, el detalle no debe enlazar con la edición: usa @auth.");
 
         $this->actingAs($this->usuario());
         $this->assertStringContainsString($alta, (string) $this->get("/{$recurso}")->getContent(), "Con sesión, el listado debe enlazar con el alta.");
-        $this->assertStringContainsString($edicion, (string) $this->get("/{$recurso}/show/0")->getContent(), "Con sesión, el detalle debe enlazar con la edición.");
+        $this->assertStringContainsString($edicion, (string) $this->get("/{$recurso}/show/{$id}")->getContent(), "Con sesión, el detalle debe enlazar con la edición.");
     }
 
     // Issue principal: Breeze, el middleware propio y la barra de navegación.
