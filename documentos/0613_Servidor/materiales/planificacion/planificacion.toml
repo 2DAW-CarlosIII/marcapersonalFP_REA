@@ -75,9 +75,11 @@ repo = "marcapersonalfp2627"
 referencia = true
 # La tabla de evidencias solo está en el ePortfolio: su sub-issue no va a marcapersonalfp. En 6.1,
 # tampoco el principal (la base de datos eportfolio y la tabla de tareas): en marcapersonalfp, la
-# conexión es el ejercicio 1 del apartado.
+# conexión es el ejercicio 1 del apartado. En 6.3, tampoco el principal (las matrículas, solo del
+# ePortfolio): allí la relación muchos a muchos es la de los participantes de un proyecto.
 omitir_issues = ["RA5_5_recursos.md#1", "RA5_6_validacion.md#1", "RA5_7_usuarios.md#1",
-                 "RA6_1_tablas.md#0", "RA6_1_tablas.md#1", "RA6_2_datos.md#1"]
+                 "RA6_1_tablas.md#0", "RA6_1_tablas.md#1", "RA6_2_datos.md#1",
+                 "RA6_3_vinculos.md#0", "RA6_3_vinculos.md#1"]
 
 [[destinos]]
 nombre = "26_27_Grupo 1"
@@ -200,7 +202,7 @@ horas = 16
   numero = "6.3"
   titulo = "Relaciones"
   horas = 4
-  borrador = true
+  issue = "RA6_3_vinculos.md"
 
   [[bloques.apartados]]
   numero = "6.4"
