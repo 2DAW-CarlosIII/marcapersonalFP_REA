@@ -31,17 +31,17 @@ Por último, ejecutaremos el [comando de _Artisan_ que añade las nuevas migraci
 
 ## Ejercicio 2 - Modelo de datos
 
-En este ejercicio vamos a crear el modelo de datos asociado con la tabla `actividades`. Para esto usaremos el [comando apropiado de _Artisan_ para crear el modelo](./044_modelosORM.md#definición-de-un-modelo) llamado `Actividad`.
+En este ejercicio vamos a crear el modelo de datos asociado con la tabla `actividades`. Para esto usaremos el [comando apropiado de _Artisan_ para crear el modelo](./RA6_2_eloquent.md#definir-un-modelo) llamado `Actividad`.
 
 Una vez creado este fichero, lo abriremos y comprobaremos que el nombre de la clase sea el correcto y que herede de la clase `Model`.
 
-En el caso del modelo `Actividad`, debemos [ajustar la propiedad `table`](./044_modelosORM.md#nombre) para que busque la tabla `actividades`. Si no ajustáramos esa propiedad, buscaría la tabla `actividads`, ya que el plural lo forma automáticamente añadiendo una 's' al nombre del modelo.
+En el caso del modelo `Actividad`, debemos [ajustar la propiedad `table`](./RA6_2_eloquent.md#los-convenios) para que busque la tabla `actividades`. Si no ajustáramos esa propiedad, buscaría la tabla `actividads`, ya que el plural lo forma automáticamente añadiendo una 's' al nombre del modelo.
 
 ## Ejercicio 3 - Semillas
 
 Ahora vamos a proceder a rellenar la tabla de la base de datos con los datos iniciales. Para esto, editamos el fichero de _semillas_ situado en `database/seeders/DatabaseSeeder.php` y seguiremos los siguientes pasos:
 
-1. [Creamos un fichero semilla](./045_databaseSeeding.md#crear-ficheros-semilla) llamado `ActividadesTableSeeder` que se tendrá que llamar desde el método `run()` de la clase `DatabaseSeeder`:
+1. [Creamos un fichero semilla](./RA6_2_eloquent.md#seeders-datos-de-prueba-reproducibles) llamado `ActividadesTableSeeder` que se tendrá que llamar desde el método `run()` de la clase `DatabaseSeeder`:
 
     ```php
         public function run(): void

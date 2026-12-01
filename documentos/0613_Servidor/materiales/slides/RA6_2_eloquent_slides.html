@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>6.2. Eloquent, seeders y consultas · marcapersonalFP</title>
+
+  <!--
+    reveal.js 6.0.2 cargado desde CDN con la versión fijada.
+
+    IMPORTANTE (cambio de la v5 a la v6): ya no existe la carpeta plugin/ en la raíz
+    del paquete. Todo cuelga de dist/:
+        dist/reveal.js · dist/reveal.css · dist/reset.css · dist/theme/*.css
+        dist/plugin/notes.js · dist/plugin/highlight.js · dist/plugin/highlight/monokai.css
+
+    Para trabajar SIN Internet: descarga el paquete (npm pack reveal.js@6.0.2),
+    copia su carpeta dist/ junto a este fichero y sustituye
+    "https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/" por "./reveal.js/".
+  -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/theme/black.css">
+  <!-- Tema del código resaltado -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/highlight/monokai.css">
+
+  <style>
+    /* ═══════════ Estilo base: el de tus presentaciones anteriores ═══════════ */
+    .reveal section img { background:none; border:none; box-shadow:none; }
+    .reveal h1, .reveal h2, .reveal h3 { color: #13DAEC; }
+    .reveal ul { list-style-type: none; }
+    .reveal ul li { margin: 10px 0; }
+    .small-text { font-size: 0.7em; }
+
+    /* Tooltips: mismo mecanismo que en las otras presentaciones.
+       Las clases .file-type / .access-type / .db-type eran idénticas y aquí se unifican en .has-tip */
+    .has-tip {
+      cursor: pointer;
+      position: relative;
+      display: inline-block;
+      padding: 5px;
+      margin: 5px 0;
+    }
+    .has-tip:hover { color: #13DAEC; }
+
+    .tooltip {
+      visibility: hidden;
+      position: absolute;
+      z-index: 1;
+      width: 400px;
+      background-color: rgba(0,0,0,0.9);
+      color: #fff;
+      text-align: left;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 0.6em;
+      font-weight: normal;
+      left: 90%;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 1px solid rgba(19,218,236,0.45);   /* añadido: sobre fondo oscuro, sin borde casi no se distingue */
+    }
+    .has-tip:hover .tooltip { visibility: visible; }
+    .tooltip::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 100%;
+      margin-top: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: transparent rgba(0,0,0,0.9) transparent transparent;
+    }
+
+    /* Logo del centro */
+    .bg-logo {
+      position: fixed;
+      top: 10px;
+      right: 100px;
+      width: 100px;
+      height: 100px;
+      z-index: 1000;
+    }
+    /* El <text> del SVG no define fill (negro por defecto) y sobre fondo oscuro no se veía */
+    .bg-logo svg text { fill: #fff; }
+
+
+    /* ═══════════ Añadidos para esta presentación ═══════════ */
+    .muted { color: #9aa7ad; }
+
+    /* Portada */
+    .reveal h1.titulo { font-size: 1.9em; margin: 0.35em 0 0.3em; }
+
+    /* Columnas y paneles con filo de color (el color indica quién es quién) */
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; text-align: left; align-items: start; }
+    .cols > * { min-width: 0; }
+    .panel { border-left: 4px solid #13DAEC; padding: 2px 0 2px 22px; }
+    .panel h3 { font-size: 0.95em; margin: 0 0 10px; }
+    .panel p { margin: 8px 0; }
+    .panel ul { margin: 0; display: block; }
+    .panel.nginx { border-color: #10B981; }   /* mismos colores que en los diagramas */
+    .panel.fpm   { border-color: #8B5CF6; }
+    .panel.client{ border-color: #3B82F6; }
+
+    /* Diagramas SVG del repositorio (llevan su propio fondo claro) */
+    .reveal img.flow { display: block; width: 880px; max-width: 100%; height: auto; margin: 6px auto 14px; }
+
+    /* Idea clave */
+    .statement { font-size: 1.3em; line-height: 1.3; text-align: left; border-left: 6px solid #13DAEC; padding: 6px 0 6px 30px; margin: 0 30px; }
+
+    /* Código */
+    .reveal :not(pre) > code { background: rgba(255,255,255,0.09); border-radius: 4px; padding: 0 0.2em; }
+    .reveal code.nw { white-space: nowrap; }          /* símbolos cortos (?>) que no deben partirse entre líneas */
+    .reveal pre { width: 100%; }
+    .reveal pre.mediano  { font-size: 0.62em; }
+    .reveal pre.compacto { font-size: 0.5em; }        /* líneas de ~70 caracteres */
+    .reveal pre.ancho    { font-size: 0.45em; }       /* línea de 75 caracteres + numeración */
+    .label { font-size: 0.6em; margin: 14px 0 6px; text-align: left; }
+
+    /* Teclas */
+    .reveal kbd {
+      font-family: var(--r-code-font); font-size: 0.8em;
+      background: #2b2b2b; border: 1px solid #555; border-bottom-width: 3px;
+      border-radius: 6px; padding: 0 0.4em;
+    }
+
+    /* Listas: ancho acotado para que el texto no llegue hasta el logo */
+    .reveal ul, .reveal ol.pasos { max-width: 860px; }
+    .reveal ol.pasos { margin: 0; display: block; text-align: left; padding-left: 1.3em; }
+    .reveal ol.pasos li { margin: 14px 0; }
+    .reveal ol.pasos.compacta { font-size: 0.88em; }
+    .cols.una { grid-template-columns: 1fr; gap: 14px; }
+
+    /* ── Reutilizado de 2.2: tabla y ventana de navegador ── */
+    .reveal pre { width: 92%; }                       /* un poco más estrecho: en ventanas 16:9 pequeñas el logo se mete en el margen */
+    .cols pre { width: 100%; }                        /* dentro de una columna, a todo el ancho de la columna */
+    .reveal pre.medio { font-size: 0.56em; }          /* código de ~55-60 caracteres por línea */
+
+    /* El párrafo que sigue al título no llega hasta la zona del logo */
+    .reveal section > h2 + p { max-width: 800px; margin-left: auto; margin-right: auto; }
+
+    /* Tabla comparativa echo / print */
+    .reveal table { margin: 0 auto; font-size: 0.72em; border-collapse: separate; border-spacing: 0; }   /* separate: las rayas de cada fila aparecen con su fragmento */
+    .reveal table th, .reveal table td { padding: 0.5em 0.9em; border-bottom: 1px solid rgba(255,255,255,0.22); vertical-align: top; }
+    .reveal table thead th { color: #13DAEC; font-size: 1.1em; border-bottom: 2px solid #13DAEC; }
+    .reveal table tbody th { color: #9aa7ad; white-space: nowrap; }
+
+    /* Ventana de navegador: mismo lenguaje visual que los diagramas del REA (panel claro con tres puntos) */
+    .browser { background: #F8FAFC; color: #1f2937; border-radius: 14px; padding: 14px 26px 20px; margin: 10px auto 18px; max-width: 860px; text-align: left; }
+    .browser .bar { display: flex; gap: 7px; margin-bottom: 10px; }
+    .browser .bar i { display: block; width: 12px; height: 12px; border-radius: 50%; }
+    .browser .bar i:nth-child(1) { background: #EF4444; }
+    .browser .bar i:nth-child(2) { background: #F59E0B; }
+    .browser .bar i:nth-child(3) { background: #10B981; }
+    .browser p { margin: 0; color: #1f2937; font-size: 0.85em; }
+
+    /* ── Solo en 2.5: lista y título dentro de la ventana de navegador ── */
+    .browser h1 { font-size: 1em; margin: 0 0 0.4em; color: #1f2937; text-transform: none; }
+    .browser ul { list-style: disc; margin: 0 0 0 1.2em; display: block; }
+    .browser li { margin: 4px 0; font-size: 0.85em; }
+    .browser a { color: #2563EB; }
+
+    /* ═══════════ Añadidos para esta presentación ═══════════ */
+    /* Tablas comparativas cortas: celdas en una sola línea */
+    .reveal table.sin-salto td { white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+    <div class="bg-logo">
+      <svg
+         version="1.1"
+         id="svg18"
+         width="200"
+         height="200"
+         viewBox="0 0 200 200"
+         sodipodi:docname="c3_logo"
+         inkscape:version="1.2.2 (732a01da63, 2022-12-09, custom)"
+         xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+         xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+         xmlns="http://www.w3.org/2000/svg"
+         xmlns:svg="http://www.w3.org/2000/svg">
+        <defs
+           id="defs22" />
+        <sodipodi:namedview
+           id="namedview20"
+           pagecolor="#ffffff"
+           bordercolor="#666666"
+           borderopacity="1.0"
+           inkscape:showpageshadow="2"
+           inkscape:pageopacity="0.0"
+           inkscape:pagecheckerboard="0"
+           inkscape:deskcolor="#d1d1d1"
+           showgrid="false"
+           showguides="true"
+           inkscape:zoom="4.065"
+           inkscape:cx="114.88315"
+           inkscape:cy="100"
+           inkscape:window-width="1850"
+           inkscape:window-height="1016"
+           inkscape:window-x="363"
+           inkscape:window-y="1467"
+           inkscape:window-maximized="1"
+           inkscape:current-layer="g24">
+          <sodipodi:guide
+             position="115.44994,191"
+             orientation="0,-1"
+             id="guide1222"
+             inkscape:locked="false" />
+          <sodipodi:guide
+             position="23,159.16359"
+             orientation="1,0"
+             id="guide1243"
+             inkscape:locked="false" />
+          <sodipodi:guide
+             position="117.02658,36.55078"
+             orientation="0,-1"
+             id="guide1245"
+             inkscape:locked="false" />
+        </sodipodi:namedview>
+        <g
+           inkscape:groupmode="layer"
+           inkscape:label="Image"
+           id="g24">
+          <rect
+             style="opacity:1;fill:#000000;fill-opacity:0.99702;stroke:none;stroke-width:1;stroke-dasharray:none"
+             id="rect1299"
+             width="155"
+             height="155"
+             x="23"
+             y="9" />
+          <path
+             style="fill:none"
+             d="M 23.666667,163.33333 23,162.66667 V 85.833333 9 h 46.224972 46.224968 l -7.45639,7.506491 -7.45639,7.50649 15.46932,15.49351 L 131.4758,55 116,70.5 100.5242,86 116,101.5 131.4758,117 116.2379,132.26173 101,147.52346 v 0.96475 0.96476 l 7.22497,7.27351 L 115.44994,164 H 69.891639 24.333333 Z"
+             id="path345" />
+          <g
+             id="g1241"
+             style="mix-blend-mode:normal;fill:#ffffff;fill-opacity:1;stroke:none;opacity:1"
+             transform="translate(-0.14725,0.06445)">
+            <path
+               id="rect557"
+               style="opacity:0.4;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.31377"
+               d="m 88.718423,-32.506196 -0.0014,65.687734 H 154.40616 V 10.554121 h -43.0617 l 0.001,-43.060317 z"
+               transform="rotate(45)" />
+            <path
+               id="path1118"
+               style="opacity:0.4;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.31377"
+               d="m 117.17383,9.5917969 -16,16.0000001 30.44922,30.447265 -14.44922,14.449219 -16,16 16,15.999999 14.44922,14.44727 -30.44922,30.44922 16,16 46.44922,-46.44922 -30.44922,-30.447269 30.44922,-30.449219 z" />
+          </g>
+          <text
+             xml:space="preserve"
+             style="font-size:22.2045px;line-height:1.25;font-family:sans-serif;stroke-width:0.925188"
+             x="25.699196"
+             y="168.92"
+             id="text1355"
+             transform="scale(0.87462907,1.1433418)"><tspan
+               sodipodi:role="line"
+               id="tspan1353"
+               x="25.699196"
+               y="168.92"
+               style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:24.6717px;font-family:'URW Gothic';-inkscape-font-specification:'URW Gothic, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;stroke-width:0.925188">CIFP CARLOS III</tspan></text>
+        </g>
+      </svg>
+    </div>
+
+  <div class="reveal">
+    <div class="slides">
+      <!-- 1 · Portada -->
+      <section>
+        <p class="small-text muted">Desarrollo Web en Entorno Servidor · Bloque 6 · RA6</p>
+        <h1 class="titulo">6.2. <em>Eloquent</em>, <em>seeders</em> y consultas</h1>
+        <p class="muted">De la fila al objeto</p>
+        <p class="small-text muted">Las tablas de 6.1 se llenan, y los controladores dejan sus arrays</p>
+        <aside class="notes">
+          En 6.1 creamos las tablas, vacías. Hoy las llenamos con seeders y factories, las leemos con Eloquent y publicamos los datos en las vistas.
+          Tecla S: vista del ponente. Tecla O: vista general.
+        </aside>
+      </section>
+
+      <!-- 2 · El ORM -->
+      <section>
+        <h2>Un ORM</h2>
+        <p class="small-text"><em>Object-Relational Mapping</em>: traduce entre tablas y clases.</p>
+        <table style="font-size:0.64em">
+          <thead>
+            <tr><th>En la base de datos</th><th>Con <em>Eloquent</em></th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><td>La tabla <code>proyectos</code></td><td>La clase <code>Proyecto</code>, el <strong>modelo</strong></td></tr>
+            <tr class="fragment"><td>Una fila</td><td>Un objeto <code>Proyecto</code></td></tr>
+            <tr class="fragment"><td>Una columna</td><td>Una propiedad: <code>$proyecto-&gt;nombre</code></td></tr>
+            <tr class="fragment"><td><code>SELECT … WHERE id = 2</code></td><td><code>Proyecto::find(2)</code></td></tr>
+          </tbody>
+        </table>
+        <p class="small-text fragment">Patrón <strong><em>Active Record</em></strong>: cada objeto sabe guardarse (<code>save()</code>) y borrarse (<code>delete()</code>).</p>
+      </section>
+
+      <!-- 3 · El viaje de un proyecto (SVG animado: un paso por fragmento) -->
+      <section>
+        <style>
+          .reveal svg.anim { display: block; margin: 0 auto; width: 100%; height: auto; }
+          .reveal svg.anim text { font-family: var(--r-main-font); }
+          .reveal svg.anim .mono { font-family: var(--r-code-font); }
+          .reveal svg .fragment.custom.mover { transition: transform 1.2s ease-in-out; }
+          .reveal svg .fragment.custom.mover.visible { transform: translate(var(--dx), var(--dy)); }
+          .reveal ol.leyenda { columns: 2; column-gap: 40px; font-size: 0.5em; max-width: 920px; margin: 8px auto 0; padding-left: 1.4em; text-align: left; }
+          .reveal ol.leyenda li { margin: 2px 0; break-inside: avoid; }
+          @media (prefers-reduced-motion: reduce) {
+            .reveal svg .punto { display: none; }
+            .reveal svg .fragment.custom.mover { transition: none; }
+          }
+        </style>
+        <h2>El viaje de un proyecto</h2>
+        <svg class="anim" viewBox="0 0 960 360" role="img" aria-label="El array de proyectos sale de ProyectoController y pasa a ProyectoSeeder. php artisan db:seed ejecuta Proyecto::create() por cada proyecto, y la tabla proyectos se llena con los id 1 a 10. GET /proyectos/show/2 llega al controlador, que pide Proyecto::findOrFail(2); Eloquent ejecuta un SELECT con el id como parámetro. La fila vuelve convertida en un objeto Proyecto, con metadatos como array, y el controlador se lo pasa a la vista">
+          <defs>
+            <marker id="m62-fl-gris" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#4B5563"/></marker>
+            <marker id="m62-fl-verde" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#059669"/></marker>
+            <marker id="m62-fl-ambar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#D97706"/></marker>
+            <marker id="m62-fl-azul" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#2563EB"/></marker>
+          </defs>
+          <rect x="0" y="0" width="960" height="360" rx="14" fill="#F8FAFC"/>
+
+          <!-- Navegador -->
+          <rect x="15" y="30" width="160" height="130" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+          <text x="95" y="54" text-anchor="middle" font-size="16" font-weight="700" fill="#1E3A8A">Navegador</text>
+
+          <!-- Controlador -->
+          <rect x="230" y="30" width="240" height="130" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+          <text x="350" y="54" text-anchor="middle" font-size="16" font-weight="700" fill="#5B21B6">ProyectoController</text>
+
+          <!-- Seeder -->
+          <rect x="230" y="215" width="240" height="130" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+          <text x="350" y="239" text-anchor="middle" font-size="16" font-weight="700" fill="#065F46">ProyectoSeeder</text>
+
+          <!-- Terminal -->
+          <rect x="15" y="215" width="160" height="130" rx="10" fill="#1F2937"/>
+          <text x="95" y="239" text-anchor="middle" font-size="13" font-weight="700" fill="#9CA3AF">workspace</text>
+
+          <!-- Tabla proyectos -->
+          <rect x="640" y="30" width="305" height="200" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+          <text x="655" y="54" font-size="16" font-weight="700" fill="#B45309">tabla <tspan class="mono">proyectos</tspan></text>
+          <text x="662" y="78" font-size="11" class="mono" font-weight="700" fill="#92400E">id</text>
+          <text x="700" y="78" font-size="11" class="mono" font-weight="700" fill="#92400E">nombre</text>
+          <path d="M650 84 L 935 84" stroke="#D97706" stroke-width="1"/>
+
+          <!-- El array, en el controlador: se va al seeder -->
+          <g class="fragment custom mover" data-fragment-index="1" style="--dx:0px; --dy:200px">
+            <rect x="245" y="75" width="210" height="44" rx="6" fill="#FCE7F3" stroke="#DB2777"/>
+            <text x="350" y="94" text-anchor="middle" font-size="12" class="mono" fill="#831843">$arrayProyectos = [ … ]</text>
+            <text x="350" y="110" text-anchor="middle" font-size="11" fill="#9D174D">los 10 proyectos de 5.5</text>
+          </g>
+
+          <!-- 1 · El array sale del controlador -->
+          <g class="fragment" data-fragment-index="1">
+            <circle cx="482" cy="190" r="12" fill="#DB2777"/><text x="482" y="195" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">1</text>
+            <text x="350" y="94" text-anchor="middle" font-size="12" font-style="italic" fill="#6B7280">(sin array)</text>
+          </g>
+
+          <!-- 2 · db:seed: un INSERT por proyecto -->
+          <g class="fragment" data-fragment-index="2">
+            <text x="95" y="275" text-anchor="middle" font-size="13" class="mono" fill="#E5E7EB">$ php artisan</text>
+            <text x="95" y="293" text-anchor="middle" font-size="13" class="mono" fill="#E5E7EB">db:seed</text>
+            <path d="M175 290 L 226 290" stroke="#059669" stroke-width="3" marker-end="url(#m62-fl-verde)"/>
+            <path d="M470 290 L 560 290 L 560 215 L 636 215" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#m62-fl-verde)"/>
+            <text x="560" y="310" text-anchor="middle" font-size="11" class="mono" font-weight="700" fill="#047857">create()</text>
+            <text x="560" y="325" text-anchor="middle" font-size="11" fill="#047857">INSERT × 10</text>
+            <text x="662" y="104" font-size="12" class="mono" fill="#78350F">1</text>
+            <text x="700" y="104" font-size="12" fill="#78350F">Tecnologías de la Información</text>
+            <text x="662" y="128" font-size="12" class="mono" fill="#78350F">2</text>
+            <text x="700" y="128" font-size="12" fill="#78350F">Diseño Gráfico</text>
+            <text x="662" y="152" font-size="12" class="mono" fill="#78350F">3</text>
+            <text x="700" y="152" font-size="12" fill="#78350F">Electrónica</text>
+            <text x="700" y="176" font-size="12" fill="#78350F">…</text>
+            <text x="662" y="200" font-size="12" class="mono" fill="#78350F">10</text>
+            <text x="700" y="200" font-size="12" fill="#78350F">Turismo</text>
+            <circle cx="30" cy="330" r="12" fill="#059669"/><text x="30" y="335" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">2</text>
+          </g>
+
+          <!-- 3 · GET /proyectos/show/2: findOrFail(2), un SELECT -->
+          <g class="fragment" data-fragment-index="3">
+            <text x="95" y="84" text-anchor="middle" font-size="11" class="mono" fill="#1E3A8A">GET /proyectos/</text>
+            <text x="95" y="99" text-anchor="middle" font-size="11" class="mono" fill="#1E3A8A">show/2</text>
+            <path d="M175 92 L 226 92" stroke="#4B5563" stroke-width="3" marker-end="url(#m62-fl-gris)"/>
+            <path d="M470 92 L 636 92" stroke="#D97706" stroke-width="3" marker-end="url(#m62-fl-ambar)"/>
+            <text x="553" y="84" text-anchor="middle" font-size="11" class="mono" font-weight="700" fill="#B45309">findOrFail(2)</text>
+            <text x="553" y="108" text-anchor="middle" font-size="10" class="mono" fill="#92400E">SELECT … WHERE id = ?</text>
+            <rect x="650" y="113" width="285" height="22" rx="4" fill="none" stroke="#D97706" stroke-width="2.5"/>
+            <circle cx="30" cy="44" r="12" fill="#D97706"/><text x="30" y="49" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">3</text>
+          </g>
+
+          <!-- 4 · La fila vuelve como objeto Proyecto, y va a la vista -->
+          <g class="fragment" data-fragment-index="4">
+            <path d="M638 140 L 474 140" stroke="#2563EB" stroke-width="3" marker-end="url(#m62-fl-azul)"/>
+            <text x="553" y="156" text-anchor="middle" font-size="11" fill="#1E40AF">la fila → un objeto</text>
+            <rect x="245" y="68" width="210" height="80" rx="6" fill="#DBEAFE" stroke="#2563EB"/>
+            <text x="350" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">objeto Proyecto · id 2</text>
+            <text x="258" y="108" font-size="11" class="mono" fill="#1E3A8A">nombre: 'Diseño Gráfico'</text>
+            <text x="258" y="124" font-size="11" class="mono" fill="#1E3A8A">metadatos: [ … ]</text>
+            <text x="258" y="140" font-size="10" fill="#1E40AF">(un array, por el cast)</text>
+            <path d="M228 135 L 179 135" stroke="#2563EB" stroke-width="3" marker-end="url(#m62-fl-azul)"/>
+            <text x="95" y="128" text-anchor="middle" font-size="11" class="mono" font-weight="700" fill="#1E40AF">200 · vista</text>
+            <text x="95" y="144" text-anchor="middle" font-size="11" fill="#1E40AF">Diseño Gráfico</text>
+            <circle cx="30" cy="128" r="12" fill="#2563EB"/><text x="30" y="133" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">4</text>
+          </g>
+
+          <!-- Animación del paso actual -->
+          <g class="fragment fade-in-then-out punto" data-fragment-index="2"><circle r="7" fill="#047857"><animateMotion dur="2.6s" repeatCount="indefinite" path="M175 290 L 228 290 M470 290 L 560 290 L 560 215 L 638 215"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="3"><circle r="7" fill="#B45309"><animateMotion dur="2.2s" repeatCount="indefinite" path="M175 92 L 228 92 M470 92 L 638 92"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="4"><circle r="7" fill="#1D4ED8"><animateMotion dur="2.2s" repeatCount="indefinite" path="M638 140 L 476 140 M228 135 L 181 135"/></circle></g>
+        </svg>
+        <ol class="leyenda">
+          <li class="fragment" data-fragment-index="1">El array de 5.5 sale del controlador y pasa a <code>ProyectoSeeder</code></li>
+          <li class="fragment" data-fragment-index="2"><code>db:seed</code>: un <code>Proyecto::create()</code>, un <code>INSERT</code>, por proyecto; los <code>id</code> van del 1 al 10</li>
+          <li class="fragment" data-fragment-index="3"><code>show(2)</code> pide <code>Proyecto::findOrFail(2)</code>: un <code>SELECT</code>, con el <code>id</code> como parámetro</li>
+          <li class="fragment" data-fragment-index="4">La fila vuelve convertida en un objeto <code>Proyecto</code>, y el controlador se lo pasa a la vista</li>
+        </ol>
+        <aside class="notes">
+          Paso 1: el controlador se queda sin datos propios; solo coordina, como prometía 5.5.
+          Paso 3: si el id no existe, findOrFail responde con un 404, sin abort_unless.
+          Paso 4: metadatos llega como array gracias al cast; en la base de datos es texto JSON.
+        </aside>
+      </section>
+
+      <!-- 4 · Definir un modelo -->
+      <section>
+        <h2>Definir un modelo</h2>
+        <pre class="compacto"><code class="language-bash" data-trim>
+php artisan make:model Proyecto
+        </code></pre>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="5|7|9-14">
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Proyecto extends Model
+{
+    protected $fillable = ['docente_id', 'nombre', 'dominio', 'metadatos'];
+
+    protected function casts(): array
+    {
+        return [
+            'metadatos' =&gt; 'array',
+        ];
+    }
+}
+        </code></pre>
+        <p class="small-text muted fragment">Leer, crear, modificar y borrar: todo lo hereda de <code>Model</code>. <code>php artisan model:show Proyecto</code> muestra lo que ha deducido.</p>
+      </section>
+
+      <!-- 5 · Los convenios -->
+      <section>
+        <h2>Los convenios</h2>
+        <table style="font-size:0.6em">
+          <thead>
+            <tr><th>Convenio</th><th>Para <code>Proyecto</code></th><th>Si no se cumple</th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><td>Tabla: plural en inglés, en minúsculas, con <code>_</code></td><td><code>proyectos</code></td><td><code>protected $table</code></td></tr>
+            <tr class="fragment"><td>Clave primaria <code>id</code>, autoincremental</td><td><code>id</code></td><td><code>protected $primaryKey</code></td></tr>
+            <tr class="fragment"><td><code>created_at</code> y <code>updated_at</code></td><td><code>timestamps()</code></td><td><code>public $timestamps = false</code></td></tr>
+          </tbody>
+        </table>
+        <p class="small-text fragment" style="margin-top:0.8em"><strong>La trampa:</strong> <code>FamiliaProfesional</code> buscaría <code>familia_profesionals</code>. El plural en inglés no acierta con el español: <code>$table</code>.</p>
+      </section>
+
+      <!-- 6 · casts -->
+      <section>
+        <h2><code>casts()</code></h2>
+        <p class="small-text"><code>metadatos</code> es texto JSON en la tabla; con el <em>cast</em> <code>'array'</code>, un array en PHP:</p>
+        <pre class="compacto"><code class="language-php" data-trim>
+$proyecto-&gt;metadatos['calificacion']   // 4.0, como con el array de 5.5
+        </code></pre>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>'array'</th><td>Un array, guardado como JSON</td></tr>
+            <tr class="fragment"><th>'boolean'</th><td><code>true</code> o <code>false</code>, en lugar de <code>1</code> o <code>0</code></td></tr>
+            <tr class="fragment"><th>'datetime'</th><td>Una fecha (<code>Carbon</code>): <code>-&gt;format('d/m/Y')</code></td></tr>
+            <tr class="fragment"><th>'hashed'</th><td>El <em>hash</em> de la contraseña: el <code>password_hash()</code> de 4.2, en <code>User</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 7 · Consultar en tinker -->
+      <section>
+        <h2>Consultar</h2>
+        <p class="small-text">En <code>php artisan tinker</code>, con la tabla ya llena:</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|2|3|4|5">
+Proyecto::count();                                   // 10
+Proyecto::find(2)-&gt;nombre;                           // "Diseño Gráfico"
+Proyecto::where('docente_id', 3)-&gt;pluck('nombre');   // Gastronomía, Medicina…
+Proyecto::orderBy('nombre')-&gt;first()-&gt;nombre;        // "Arquitectura"
+Proyecto::where('docente_id', '&gt;', 2)-&gt;count();      // 6
+        </code></pre>
+      </section>
+
+      <!-- 8 · Métodos (1/2) -->
+      <section>
+        <h2>Construir la consulta</h2>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>where('col', valor)</th><td>Filtra. Varios se unen con <code>AND</code>; <code>orWhere()</code>, con <code>OR</code></td></tr>
+            <tr class="fragment"><th>where('col', '&gt;', valor)</th><td>Con otro operador: <code>&lt;</code>, <code>&gt;=</code>, <code>like</code>…</td></tr>
+            <tr class="fragment"><th>orderBy('col', 'desc')</th><td>Ordena</td></tr>
+            <tr class="fragment"><th>take(5)</th><td>Solo las cinco primeras</td></tr>
+          </tbody>
+        </table>
+        <p class="small-text fragment">No ejecutan nada: van <strong>construyendo</strong> la consulta.</p>
+      </section>
+
+      <!-- 9 · Métodos (2/2) -->
+      <section>
+        <h2>Ejecutarla</h2>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>all() y get()</th><td>Todas las filas</td></tr>
+            <tr class="fragment"><th>find($id)</th><td>La fila con ese <code>id</code>, o <code>null</code></td></tr>
+            <tr class="fragment"><th>findOrFail($id)</th><td>La fila, o un <strong>404</strong>: adiós al <code>abort_unless()</code> de 5.5</td></tr>
+            <tr class="fragment"><th>first()</th><td>La primera</td></tr>
+            <tr class="fragment"><th>count(), sum('col'), avg('col')…</th><td>Un número</td></tr>
+            <tr class="fragment"><th>pluck('col')</th><td>Solo los valores de esa columna</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 10 · Por partes -->
+      <section>
+        <h2>Una consulta, por partes</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|3-5|7">
+$consulta = Proyecto::orderBy('nombre');
+
+if ($soloDelDocente) {
+    $consulta-&gt;where('docente_id', 2);
+}
+
+$proyectos = $consulta-&gt;get();
+        </code></pre>
+        <p class="small-text fragment">Hasta <code>get()</code>, nada viaja a la base de datos.</p>
+      </section>
+
+      <!-- 11 · Colecciones -->
+      <section>
+        <h2>Conjuntos de datos: colecciones</h2>
+        <p class="small-text"><code>get()</code> y <code>all()</code> devuelven una <strong>colección</strong>: se recorre como un array, y tiene decenas de métodos.</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|3|4|5|6">
+$proyectos = Proyecto::all();
+
+$proyectos-&gt;count();                                  // 10
+$proyectos-&gt;countBy('docente_id');                    // [1 =&gt; 2, 2 =&gt; 2, 3 =&gt; 3, 4 =&gt; 3]
+$proyectos-&gt;filter(fn ($p) =&gt; $p-&gt;metadatos['calificacion'] &gt;= 9);
+$proyectos-&gt;avg(fn ($p) =&gt; $p-&gt;metadatos['calificacion']);
+        </code></pre>
+        <p class="small-text muted fragment">Las funciones flecha (<code>fn</code>) son las de 3.4.</p>
+      </section>
+
+      <!-- 12 · Dónde filtrar -->
+      <section>
+        <h2>¿En la base de datos o en PHP?</h2>
+        <table>
+          <thead>
+            <tr><th></th><th>En la base de datos</th><th>En la colección</th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><th>Código</th><td><code>Proyecto::where(…)-&gt;count()</code></td><td><code>Proyecto::all()-&gt;where(…)-&gt;count()</code></td></tr>
+            <tr class="fragment"><th>SQL</th><td><code>SELECT COUNT(*) … WHERE …</code></td><td><code>SELECT * FROM proyectos</code></td></tr>
+            <tr class="fragment"><th>Viaja a PHP</th><td>Un número</td><td>Todas las filas</td></tr>
+          </tbody>
+        </table>
+        <p class="small-text fragment">Con diez proyectos da igual; con cien mil, no. Lo que se pueda, en la base de datos.</p>
+      </section>
+
+      <!-- 13 · Paginar -->
+      <section>
+        <h2>Paginar</h2>
+        <pre class="compacto"><code class="language-php" data-trim>
+$proyectos = Proyecto::orderBy('nombre')-&gt;paginate(4);
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment">Dos consultas: el total y las cuatro filas de la página que pide la dirección, <code>/proyectos?page=2</code>.</li>
+          <li class="fragment">En la vista, se recorre igual; <code>{{ $proyectos-&gt;links() }}</code> dibuja los enlaces, ya con <em>Tailwind</em>.</li>
+        </ul>
+      </section>
+
+      <!-- 14 · Query Builder -->
+      <section>
+        <h2>El <em>Query Builder</em></h2>
+        <p class="small-text">Debajo de <em>Eloquent</em>: tablas en lugar de modelos, con la fachada <code>DB</code>.</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|2-3|5">
+DB::table('proyectos')-&gt;where('docente_id', 3)-&gt;orderBy('nombre')-&gt;get();
+DB::table('proyectos')-&gt;where('docente_id', 3)-&gt;toSql();
+// "select * from `proyectos` where `docente_id` = ?"
+
+DB::select('SELECT nombre FROM proyectos WHERE docente_id = ?', [3]);
+        </code></pre>
+        <p class="small-text fragment">Filas genéricas (<code>stdClass</code>), sin los métodos ni los <em>casts</em> del modelo: <code>metadatos</code> llega como texto.</p>
+      </section>
+
+      <!-- 15 · Cuál usar -->
+      <section>
+        <h2>¿Cuál usar?</h2>
+        <table>
+          <tbody>
+            <tr class="fragment"><th><em>Eloquent</em></th><td>Casi siempre: modelos, relaciones (6.3), <em>casts</em>, altas y cambios (6.4)</td></tr>
+            <tr class="fragment"><th><em>Query Builder</em></th><td>Tablas sin modelo, o informes con agregados y agrupaciones</td></tr>
+            <tr class="fragment"><th><code>DB::select()</code></th><td>SQL que no se puede expresar de otra forma</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 16 · El controlador -->
+      <section>
+        <h2>El controlador, sin array</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="3|5-7|9|12-16">
+public function index(Request $request): View
+{
+    $consulta = Proyecto::orderBy('nombre');
+
+    if ($request-&gt;filled('docente')) {
+        $consulta-&gt;where('docente_id', $request-&gt;integer('docente'));
+    }
+
+    return view('proyectos.index', ['proyectos' =&gt; $consulta-&gt;get()]);
+}
+
+public function show(int $id): View
+{
+    $proyecto = Proyecto::findOrFail($id);
+    return view('proyectos.show', ['proyecto' =&gt; $proyecto, 'id' =&gt; $proyecto-&gt;id]);
+}
+        </code></pre>
+      </section>
+
+      <!-- 17 · Detalles del controlador -->
+      <section>
+        <h2>Tres detalles</h2>
+        <ul class="small-text">
+          <li class="fragment"><strong>El filtro:</strong> <code>/proyectos?docente=2</code>. Sin el parámetro, el listado de siempre.</li>
+          <li class="fragment"><strong>El <code>id</code>:</strong> los títulos de 5.4 lo usan, así que se sigue pasando. Ahora es el de la base de datos.</li>
+          <li class="fragment"><strong><code>update()</code>:</strong> todavía no guarda (6.4), pero ya usa <code>findOrFail($id)</code>.</li>
+        </ul>
+      </section>
+
+      <!-- 18 · Las vistas -->
+      <section>
+        <h2>Las vistas</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1-2|7">
+@forelse ($proyectos as $proyecto)
+    &lt;x-tarjeta-proyecto :proyecto="$proyecto" :id="$proyecto-&gt;id" /&gt;
+@empty
+    &lt;p&gt;No hay proyectos.&lt;/p&gt;
+@endforelse
+
+&lt;h2&gt;{{ $proyecto-&gt;nombre }}&lt;/h2&gt;
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment">El <code>id</code> sale del proyecto, no de la posición en la lista.</li>
+          <li class="fragment"><code>$proyecto['nombre']</code> sigue funcionando, pero <code>$proyecto-&gt;nombre</code> es lo habitual.</li>
+          <li class="fragment">Los <code>id</code> empiezan en 1: el primer proyecto, en <code>/proyectos/show/1</code>.</li>
+        </ul>
+      </section>
+
+      <!-- 19 · Seeders -->
+      <section>
+        <h2><em>Seeders</em></h2>
+        <p class="small-text">Datos de prueba reproducibles: con una orden, como las tablas con <code>migrate</code>.</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="3-9|11-16">
+class ProyectoSeeder extends Seeder
+{
+    private array $proyectos = [
+        [
+            'docente_id' =&gt; 1,
+            'nombre' =&gt; 'Tecnologías de la Información',
+            // ... los diez de array_proyectos.php, en orden
+        ],
+    ];
+
+    public function run(): void
+    {
+        foreach ($this-&gt;proyectos as $proyecto) {
+            Proyecto::create($proyecto);
+        }
+    }
+}
+        </code></pre>
+      </section>
+
+      <!-- 20 · fillable -->
+      <section>
+        <h2><code>$fillable</code></h2>
+        <ul class="small-text">
+          <li class="fragment"><code>create()</code> asigna todo un array de golpe: una <strong>asignación masiva</strong>.</li>
+          <li class="fragment">Con <code>Proyecto::create($request-&gt;all())</code>, un usuario podría añadir al formulario un campo que no debería tocar.</li>
+          <li class="fragment"><em>Eloquent</em> solo asigna así las columnas de <code>$fillable</code>, y descarta las demás <strong>sin avisar</strong>.</li>
+        </ul>
+      </section>
+
+      <!-- 21 · DatabaseSeeder -->
+      <section>
+        <h2><code>DatabaseSeeder</code></h2>
+        <pre class="compacto"><code class="language-php" data-trim>
+$this-&gt;call([
+    UserSeeder::class,
+    ProyectoSeeder::class,
+]);
+        </code></pre>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>db:seed</th><td>Ejecuta <code>DatabaseSeeder</code></td></tr>
+            <tr class="fragment"><th>db:seed --class=ProyectoSeeder</th><td>Solo ese</td></tr>
+            <tr class="fragment"><th>migrate:fresh --seed</th><td>Borra las tablas, las crea y las llena</td></tr>
+          </tbody>
+        </table>
+        <p class="small-text muted fragment"><code>db:seed</code> no vacía: dos veces, y el dominio único lo impide.</p>
+      </section>
+
+      <!-- 22 · Factories -->
+      <section>
+        <h2><em>Factories</em></h2>
+        <p class="small-text"><code>UserFactory</code> describe un usuario cualquiera, y <em>Faker</em> inventa los valores (<code>es_ES</code>, 5.2):</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1-2|5-7">
+$nombre = fake()-&gt;firstName();
+$apellidos = fake()-&gt;lastName() . ' ' . fake()-&gt;lastName();
+
+return [
+    'name' =&gt; "{$nombre} {$apellidos}",
+    'nombre' =&gt; $nombre,
+    'apellidos' =&gt; $apellidos,
+    'email' =&gt; fake()-&gt;unique()-&gt;safeEmail(),
+    // ...
+];
+        </code></pre>
+        <pre class="compacto fragment"><code class="language-php" data-trim>
+User::factory(5)-&gt;create();                    // cinco usuarios inventados
+User::factory()-&gt;create(['nombre' =&gt; 'Ana']);  // inventado, salvo el nombre
+        </code></pre>
+      </section>
+
+      <!-- 23 · UserSeeder -->
+      <section>
+        <h2><code>UserSeeder</code></h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1-4|5|7-10|11">
+User::factory()-&gt;create([
+    'name' =&gt; 'Elena Ruiz', 'nombre' =&gt; 'Elena', 'apellidos' =&gt; 'Ruiz',
+    'email' =&gt; 'elena.ruiz@marcapersonalfp.test', 'password' =&gt; 'docente-secreta',
+]);
+User::factory(3)-&gt;create();                // los otros tres docentes
+
+User::factory()-&gt;create([
+    'name' =&gt; 'Ana López', 'nombre' =&gt; 'Ana', 'apellidos' =&gt; 'López',
+    'email' =&gt; 'ana.lopez@marcapersonalfp.test', 'password' =&gt; 'ana-secreta',
+]);
+User::factory(5)-&gt;create();                // más alumnos
+        </code></pre>
+        <p class="small-text muted fragment">Los proyectos son de los docentes 1 a 4. La contraseña, en claro: el <em>cast</em> <code>'hashed'</code> la guarda como <em>hash</em>.</p>
+      </section>
+
+      <!-- 24 · Entorno -->
+      <section>
+        <h2>El entorno</h2>
+        <p class="small-text"><strong>Curso 2026/27:</strong> los ejercicios, en el <em>issue</em> de 6.2 del <em>ePortfolio</em>. En <em>marcapersonalfp</em>, la solución del docente y <code>php artisan migrate:fresh --seed</code>.</p>
+        <p class="small-text">Rama nueva, en la VM:</p>
+        <pre class="compacto"><code class="language-bash" data-trim>
+git switch main
+git pull upstream main
+git switch -c RA6_2
+        </code></pre>
+      </section>
+
+      <!-- 25 · Ejercicios 1-3 -->
+      <section>
+        <h2>Ejercicios (1/2)</h2>
+        <ol class="pasos compacta">
+          <li><strong>El modelo</strong> <code>Proyecto</code>, con <code>$fillable</code> y el <em>cast</em>; compruébalo con <code>model:show</code>.</li>
+          <li><strong>Los <em>seeders</em>.</strong> <code>ProyectoSeeder</code>, <code>UserFactory</code> con nombre y apellidos, <code>UserSeeder</code> y <code>DatabaseSeeder</code>. Después, <code>migrate:fresh --seed</code>.</li>
+          <li><strong>Consultas en <code>tinker</code>:</strong> proyectos del docente 4, el último por orden alfabético, dominios que empiezan por <code>In</code>, los suspensos y el correo de Ana López.</li>
+        </ol>
+      </section>
+
+      <!-- 26 · Ejercicios 4-6 -->
+      <section>
+        <h2>Ejercicios (2/2)</h2>
+        <ol class="pasos compacta" start="4">
+          <li><strong>El controlador, a la base de datos:</strong> listado alfabético, <code>findOrFail()</code> y sin array. Las vistas, con <code>$proyecto-&gt;id</code>.</li>
+          <li><strong>El filtro</strong> <code>?docente=N</code>, con el número de proyectos y un enlace para quitarlo.</li>
+          <li><strong>Investiga.</strong> <code>DB::getQueryLog()</code> con <code>where()-&gt;count()</code> y <code>all()-&gt;where()-&gt;count()</code>; <code>paginate(4)</code> y los tests de 5.4 y 5.5; <code>metadatos</code> fuera de <code>$fillable</code>.</li>
+        </ol>
+      </section>
+
+      <!-- 27 · Puente -->
+      <section>
+        <h2>Puente</h2>
+        <div class="cols">
+          <div class="panel">
+            <h3>En <em>v0</em></h3>
+            <p class="small-text">Arrays escritos en el código (2.5), recorridos y modificados a mano, en la sesión (4.4).</p>
+          </div>
+          <div class="panel fpm fragment">
+            <h3>En <em>Laravel</em></h3>
+            <p class="small-text">Un modelo de cuatro líneas busca, guarda y borra, y cada fila es un objeto. Los datos de prueba, en <em>seeders</em> que viajan en <em>git</em>.</p>
+          </div>
+        </div>
+        <p class="small-text muted fragment" style="margin-top:0.8em">Esto que hicimos a mano, el framework lo automatiza así.</p>
+      </section>
+
+      <!-- 28 · Autocorrección -->
+      <section>
+        <h2>Comprueba tu solución (opcional)</h2>
+        <ol class="pasos">
+          <li>Copia <code>RA6_2_EloquentTest.php</code> a <code>tests/Feature/</code></li>
+          <li>En el terminal de <code>workspace</code>, ejecuta ese test:</li>
+        </ol>
+        <pre class="compacto"><code class="language-bash" data-trim>
+php artisan test --filter=RA6_2_EloquentTest
+        </code></pre>
+        <p class="small-text">Cubre los ejercicios <strong>1, 2, 4 y 5</strong>.</p>
+        <p class="small-text">Si todo está bien: <code class="nw">Tests: 7 passed (29 assertions)</code></p>
+        <p class="small-text muted">Los de 5.3 a 5.7 deben seguir pasando: <code>php artisan test --filter=RA5_</code></p>
+      </section>
+
+      <!-- 29 · Siguiente -->
+      <section>
+        <p class="small-text muted">Siguiente</p>
+        <h2>6.3. Relaciones</h2>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/notes.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      slideNumber: 'c/t',
+      transition: 'slide',
+      // Al exportar a PDF (añadir ?print-pdf a la URL): una página por diapositiva, con todos los fragmentos visibles
+      pdfSeparateFragments: false,
+      plugins: [ RevealHighlight, RevealNotes ]
+    });
+  </script>
+</body>
+</html>
