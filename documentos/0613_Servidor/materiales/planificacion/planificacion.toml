@@ -77,7 +77,7 @@ referencia = true
 # tampoco el principal (la base de datos eportfolio y la tabla de tareas): en marcapersonalfp, la
 # conexión es el ejercicio 1 del apartado.
 omitir_issues = ["RA5_5_recursos.md#1", "RA5_6_validacion.md#1", "RA5_7_usuarios.md#1",
-                 "RA6_1_tablas.md#0", "RA6_1_tablas.md#1"]
+                 "RA6_1_tablas.md#0", "RA6_1_tablas.md#1", "RA6_2_datos.md#1"]
 
 [[destinos]]
 nombre = "26_27_Grupo 1"
@@ -194,7 +194,7 @@ horas = 16
   numero = "6.2"
   titulo = "Modelos Eloquent, seeders y consultas"
   horas = 4
-  borrador = true
+  issue = "RA6_2_datos.md"
 
   [[bloques.apartados]]
   numero = "6.3"
