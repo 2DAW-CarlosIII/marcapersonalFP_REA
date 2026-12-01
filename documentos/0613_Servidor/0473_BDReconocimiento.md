@@ -35,7 +35,7 @@ Por último, ejecutaremos el [comando de _Artisan_ que añade las nuevas migraci
 
 ## Ejercicio 2 - Modelo de datos
 
-En este ejercicio vamos a crear el modelo de datos asociado con la tabla `reconocimientos`. Para esto usaremos el [comando apropiado de _Artisan_ para crear el modelo](./044_modelosORM.md#definición-de-un-modelo) llamado `Reconocimiento`.
+En este ejercicio vamos a crear el modelo de datos asociado con la tabla `reconocimientos`. Para esto usaremos el [comando apropiado de _Artisan_ para crear el modelo](./RA6_2_eloquent.md#definir-un-modelo) llamado `Reconocimiento`.
 
 Una vez creado este fichero, lo abriremos y comprobaremos que el nombre de la clase sea el correcto y que herede de la clase `Model`. Y ya está, no es necesario hacer nada más, el cuerpo de la clase puede estar vacío (`{}`), todo lo demás se hace **automáticamente**!
 
@@ -43,7 +43,7 @@ Una vez creado este fichero, lo abriremos y comprobaremos que el nombre de la cl
 
 Ahora vamos a proceder a rellenar la tabla de la base de datos con los datos iniciales. Para esto, editamos el fichero de _semillas_ situado en `database/seeders/DatabaseSeeder.php` y seguiremos los siguientes pasos:
 
-1. [Creamos un fichero semilla](./045_databaseSeeding.md#crear-ficheros-semilla) llamado `ReconocimientosTableSeeder` que se tendrá que llamar desde el método `run()` de la clase `DatabaseSeeder`:
+1. [Creamos un fichero semilla](./RA6_2_eloquent.md#seeders-datos-de-prueba-reproducibles) llamado `ReconocimientosTableSeeder` que se tendrá que llamar desde el método `run()` de la clase `DatabaseSeeder`:
 
     ```php
         public function run(): void
