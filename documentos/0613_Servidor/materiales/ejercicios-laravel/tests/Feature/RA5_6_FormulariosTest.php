@@ -2,12 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\ProyectoController;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class RA5_6_FormulariosTest extends TestCase
 {
+    // Desde 6.2, los datos están en la base de datos: cada test la crea (RefreshDatabase) y la rellena con los seeders.
+    use RefreshDatabase;
+
     private const CONTROLADOR = 'App\\Http\\Controllers\\ProyectoController';
 
     // Un proyecto válido. Durante los tests, Laravel no exige el token CSRF.
@@ -23,9 +30,25 @@ class RA5_6_FormulariosTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed();
         // Desde 5.7, el alta y la edición exigen sesión: estos tests entran como Ana López (4.2).
         $this->actingAs(new User(['name' => 'Ana López', 'email' => 'ana.lopez@marcapersonalfp.test']));
         $this->withoutVite();
+    }
+
+    /**
+     * El id del proyecto que ocupa esa posición en array_proyectos.php. Mientras ProyectoController
+     * tenga su array (Bloque 5), es la propia posición, desde 0. Desde 6.2, el controlador lee de la
+     * base de datos, y es su id: el seeder inserta los proyectos en ese mismo orden.
+     */
+    private function idEn(int $posicion): int
+    {
+        if (property_exists(ProyectoController::class, 'arrayProyectos') || ! Schema::hasTable('proyectos')) {
+            return $posicion;
+        }
+        $primero = DB::table('proyectos')->min('id');
+
+        return $primero === null ? $posicion : (int) $primero + $posicion;
     }
 
     public function test_rutas_de_alta_y_edicion(): void
@@ -50,7 +73,7 @@ class RA5_6_FormulariosTest extends TestCase
 
     public function test_formulario_de_edicion_con_los_datos_del_proyecto(): void
     {
-        $this->get('/proyectos/edit/3')
+        $this->get('/proyectos/edit/' . $this->idEn(3))
             ->assertSee('name="_method" value="PUT"', false)
             ->assertSee('value="Ingeniería Civil"', false)
             ->assertSee('value="IngenieriaCivil"', false);
