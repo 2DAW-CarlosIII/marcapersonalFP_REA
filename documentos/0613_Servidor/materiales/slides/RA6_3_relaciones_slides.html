@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>6.3. Relaciones · marcapersonalFP</title>
+
+  <!--
+    reveal.js 6.0.2 cargado desde CDN con la versión fijada.
+
+    IMPORTANTE (cambio de la v5 a la v6): ya no existe la carpeta plugin/ en la raíz
+    del paquete. Todo cuelga de dist/:
+        dist/reveal.js · dist/reveal.css · dist/reset.css · dist/theme/*.css
+        dist/plugin/notes.js · dist/plugin/highlight.js · dist/plugin/highlight/monokai.css
+
+    Para trabajar SIN Internet: descarga el paquete (npm pack reveal.js@6.0.2),
+    copia su carpeta dist/ junto a este fichero y sustituye
+    "https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/" por "./reveal.js/".
+  -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/theme/black.css">
+  <!-- Tema del código resaltado -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/highlight/monokai.css">
+
+  <style>
+    /* ═══════════ Estilo base: el de tus presentaciones anteriores ═══════════ */
+    .reveal section img { background:none; border:none; box-shadow:none; }
+    .reveal h1, .reveal h2, .reveal h3 { color: #13DAEC; }
+    .reveal ul { list-style-type: none; }
+    .reveal ul li { margin: 10px 0; }
+    .small-text { font-size: 0.7em; }
+
+    /* Tooltips: mismo mecanismo que en las otras presentaciones.
+       Las clases .file-type / .access-type / .db-type eran idénticas y aquí se unifican en .has-tip */
+    .has-tip {
+      cursor: pointer;
+      position: relative;
+      display: inline-block;
+      padding: 5px;
+      margin: 5px 0;
+    }
+    .has-tip:hover { color: #13DAEC; }
+
+    .tooltip {
+      visibility: hidden;
+      position: absolute;
+      z-index: 1;
+      width: 400px;
+      background-color: rgba(0,0,0,0.9);
+      color: #fff;
+      text-align: left;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 0.6em;
+      font-weight: normal;
+      left: 90%;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 1px solid rgba(19,218,236,0.45);   /* añadido: sobre fondo oscuro, sin borde casi no se distingue */
+    }
+    .has-tip:hover .tooltip { visibility: visible; }
+    .tooltip::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 100%;
+      margin-top: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: transparent rgba(0,0,0,0.9) transparent transparent;
+    }
+
+    /* Logo del centro */
+    .bg-logo {
+      position: fixed;
+      top: 10px;
+      right: 100px;
+      width: 100px;
+      height: 100px;
+      z-index: 1000;
+    }
+    /* El <text> del SVG no define fill (negro por defecto) y sobre fondo oscuro no se veía */
+    .bg-logo svg text { fill: #fff; }
+
+
+    /* ═══════════ Añadidos para esta presentación ═══════════ */
+    .muted { color: #9aa7ad; }
+
+    /* Portada */
+    .reveal h1.titulo { font-size: 1.9em; margin: 0.35em 0 0.3em; }
+
+    /* Columnas y paneles con filo de color (el color indica quién es quién) */
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; text-align: left; align-items: start; }
+    .cols > * { min-width: 0; }
+    .panel { border-left: 4px solid #13DAEC; padding: 2px 0 2px 22px; }
+    .panel h3 { font-size: 0.95em; margin: 0 0 10px; }
+    .panel p { margin: 8px 0; }
+    .panel ul { margin: 0; display: block; }
+    .panel.nginx { border-color: #10B981; }   /* mismos colores que en los diagramas */
+    .panel.fpm   { border-color: #8B5CF6; }
+    .panel.client{ border-color: #3B82F6; }
+
+    /* Diagramas SVG del repositorio (llevan su propio fondo claro) */
+    .reveal img.flow { display: block; width: 880px; max-width: 100%; height: auto; margin: 6px auto 14px; }
+
+    /* Idea clave */
+    .statement { font-size: 1.3em; line-height: 1.3; text-align: left; border-left: 6px solid #13DAEC; padding: 6px 0 6px 30px; margin: 0 30px; }
+
+    /* Código */
+    .reveal :not(pre) > code { background: rgba(255,255,255,0.09); border-radius: 4px; padding: 0 0.2em; }
+    .reveal code.nw { white-space: nowrap; }          /* símbolos cortos (?>) que no deben partirse entre líneas */
+    .reveal pre { width: 100%; }
+    .reveal pre.mediano  { font-size: 0.62em; }
+    .reveal pre.compacto { font-size: 0.5em; }        /* líneas de ~70 caracteres */
+    .reveal pre.ancho    { font-size: 0.45em; }       /* línea de 75 caracteres + numeración */
+    .label { font-size: 0.6em; margin: 14px 0 6px; text-align: left; }
+
+    /* Teclas */
+    .reveal kbd {
+      font-family: var(--r-code-font); font-size: 0.8em;
+      background: #2b2b2b; border: 1px solid #555; border-bottom-width: 3px;
+      border-radius: 6px; padding: 0 0.4em;
+    }
+
+    /* Listas: ancho acotado para que el texto no llegue hasta el logo */
+    .reveal ul, .reveal ol.pasos { max-width: 860px; }
+    .reveal ol.pasos { margin: 0; display: block; text-align: left; padding-left: 1.3em; }
+    .reveal ol.pasos li { margin: 14px 0; }
+    .reveal ol.pasos.compacta { font-size: 0.88em; }
+    .cols.una { grid-template-columns: 1fr; gap: 14px; }
+
+    /* ── Reutilizado de 2.2: tabla y ventana de navegador ── */
+    .reveal pre { width: 92%; }                       /* un poco más estrecho: en ventanas 16:9 pequeñas el logo se mete en el margen */
+    .cols pre { width: 100%; }                        /* dentro de una columna, a todo el ancho de la columna */
+    .reveal pre.medio { font-size: 0.56em; }          /* código de ~55-60 caracteres por línea */
+
+    /* El párrafo que sigue al título no llega hasta la zona del logo */
+    .reveal section > h2 + p { max-width: 800px; margin-left: auto; margin-right: auto; }
+
+    /* Tabla comparativa echo / print */
+    .reveal table { margin: 0 auto; font-size: 0.72em; border-collapse: separate; border-spacing: 0; }   /* separate: las rayas de cada fila aparecen con su fragmento */
+    .reveal table th, .reveal table td { padding: 0.5em 0.9em; border-bottom: 1px solid rgba(255,255,255,0.22); vertical-align: top; }
+    .reveal table thead th { color: #13DAEC; font-size: 1.1em; border-bottom: 2px solid #13DAEC; }
+    .reveal table tbody th { color: #9aa7ad; white-space: nowrap; }
+
+    /* Ventana de navegador: mismo lenguaje visual que los diagramas del REA (panel claro con tres puntos) */
+    .browser { background: #F8FAFC; color: #1f2937; border-radius: 14px; padding: 14px 26px 20px; margin: 10px auto 18px; max-width: 860px; text-align: left; }
+    .browser .bar { display: flex; gap: 7px; margin-bottom: 10px; }
+    .browser .bar i { display: block; width: 12px; height: 12px; border-radius: 50%; }
+    .browser .bar i:nth-child(1) { background: #EF4444; }
+    .browser .bar i:nth-child(2) { background: #F59E0B; }
+    .browser .bar i:nth-child(3) { background: #10B981; }
+    .browser p { margin: 0; color: #1f2937; font-size: 0.85em; }
+
+    /* ── Solo en 2.5: lista y título dentro de la ventana de navegador ── */
+    .browser h1 { font-size: 1em; margin: 0 0 0.4em; color: #1f2937; text-transform: none; }
+    .browser ul { list-style: disc; margin: 0 0 0 1.2em; display: block; }
+    .browser li { margin: 4px 0; font-size: 0.85em; }
+    .browser a { color: #2563EB; }
+
+    /* ═══════════ Añadidos para esta presentación ═══════════ */
+    /* Tablas comparativas cortas: celdas en una sola línea */
+    .reveal table.sin-salto td { white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+    <div class="bg-logo">
+      <svg
+         version="1.1"
+         id="svg18"
+         width="200"
+         height="200"
+         viewBox="0 0 200 200"
+         sodipodi:docname="c3_logo"
+         inkscape:version="1.2.2 (732a01da63, 2022-12-09, custom)"
+         xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+         xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+         xmlns="http://www.w3.org/2000/svg"
+         xmlns:svg="http://www.w3.org/2000/svg">
+        <defs
+           id="defs22" />
+        <sodipodi:namedview
+           id="namedview20"
+           pagecolor="#ffffff"
+           bordercolor="#666666"
+           borderopacity="1.0"
+           inkscape:showpageshadow="2"
+           inkscape:pageopacity="0.0"
+           inkscape:pagecheckerboard="0"
+           inkscape:deskcolor="#d1d1d1"
+           showgrid="false"
+           showguides="true"
+           inkscape:zoom="4.065"
+           inkscape:cx="114.88315"
+           inkscape:cy="100"
+           inkscape:window-width="1850"
+           inkscape:window-height="1016"
+           inkscape:window-x="363"
+           inkscape:window-y="1467"
+           inkscape:window-maximized="1"
+           inkscape:current-layer="g24">
+          <sodipodi:guide
+             position="115.44994,191"
+             orientation="0,-1"
+             id="guide1222"
+             inkscape:locked="false" />
+          <sodipodi:guide
+             position="23,159.16359"
+             orientation="1,0"
+             id="guide1243"
+             inkscape:locked="false" />
+          <sodipodi:guide
+             position="117.02658,36.55078"
+             orientation="0,-1"
+             id="guide1245"
+             inkscape:locked="false" />
+        </sodipodi:namedview>
+        <g
+           inkscape:groupmode="layer"
+           inkscape:label="Image"
+           id="g24">
+          <rect
+             style="opacity:1;fill:#000000;fill-opacity:0.99702;stroke:none;stroke-width:1;stroke-dasharray:none"
+             id="rect1299"
+             width="155"
+             height="155"
+             x="23"
+             y="9" />
+          <path
+             style="fill:none"
+             d="M 23.666667,163.33333 23,162.66667 V 85.833333 9 h 46.224972 46.224968 l -7.45639,7.506491 -7.45639,7.50649 15.46932,15.49351 L 131.4758,55 116,70.5 100.5242,86 116,101.5 131.4758,117 116.2379,132.26173 101,147.52346 v 0.96475 0.96476 l 7.22497,7.27351 L 115.44994,164 H 69.891639 24.333333 Z"
+             id="path345" />
+          <g
+             id="g1241"
+             style="mix-blend-mode:normal;fill:#ffffff;fill-opacity:1;stroke:none;opacity:1"
+             transform="translate(-0.14725,0.06445)">
+            <path
+               id="rect557"
+               style="opacity:0.4;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.31377"
+               d="m 88.718423,-32.506196 -0.0014,65.687734 H 154.40616 V 10.554121 h -43.0617 l 0.001,-43.060317 z"
+               transform="rotate(45)" />
+            <path
+               id="path1118"
+               style="opacity:0.4;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.31377"
+               d="m 117.17383,9.5917969 -16,16.0000001 30.44922,30.447265 -14.44922,14.449219 -16,16 16,15.999999 14.44922,14.44727 -30.44922,30.44922 16,16 46.44922,-46.44922 -30.44922,-30.447269 30.44922,-30.449219 z" />
+          </g>
+          <text
+             xml:space="preserve"
+             style="font-size:22.2045px;line-height:1.25;font-family:sans-serif;stroke-width:0.925188"
+             x="25.699196"
+             y="168.92"
+             id="text1355"
+             transform="scale(0.87462907,1.1433418)"><tspan
+               sodipodi:role="line"
+               id="tspan1353"
+               x="25.699196"
+               y="168.92"
+               style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:24.6717px;font-family:'URW Gothic';-inkscape-font-specification:'URW Gothic, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;stroke-width:0.925188">CIFP CARLOS III</tspan></text>
+        </g>
+      </svg>
+    </div>
+
+  <div class="reveal">
+    <div class="slides">
+      <!-- 1 · Portada -->
+      <section>
+        <p class="small-text muted">Desarrollo Web en Entorno Servidor · Bloque 6 · RA6</p>
+        <h1 class="titulo">6.3. Relaciones</h1>
+        <p class="muted">Tablas que se apuntan</p>
+        <p class="small-text muted">De <code>Docente: 1</code> a <code>$proyecto-&gt;docente-&gt;name</code></p>
+        <aside class="notes">
+          En 6.2 el detalle muestra el docente_id, un número. Hoy: las claves ajenas que dejamos pendientes en 6.1 y los tres tipos de relación.
+          Tecla S: vista del ponente. Tecla O: vista general.
+        </aside>
+      </section>
+
+      <!-- 2 · Tres tipos -->
+      <section>
+        <h2>Tres tipos de relación</h2>
+        <table style="font-size:0.6em">
+          <thead>
+            <tr><th></th><th>En la base de datos</th><th>En los modelos</th><th>En <em>marcapersonalFP</em></th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><th>1:N</th><td>Una clave ajena en el lado "muchos"</td><td><code>hasMany()</code> y <code>belongsTo()</code></td><td>Un docente, muchos proyectos</td></tr>
+            <tr class="fragment"><th>1:1</th><td>Una clave ajena <strong>única</strong></td><td><code>hasOne()</code> y <code>belongsTo()</code></td><td>Un usuario, un currículo</td></tr>
+            <tr class="fragment"><th>N:M</th><td>Una <strong>tabla intermedia</strong></td><td><code>belongsToMany()</code> en los dos</td><td>Alumnos y proyectos</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 3 · Las relaciones de marcapersonalFP (SVG animado: un paso por fragmento) -->
+      <section>
+        <style>
+          .reveal svg.anim { display: block; margin: 0 auto; width: 100%; height: auto; }
+          .reveal svg.anim text { font-family: var(--r-main-font); }
+          .reveal svg.anim .mono { font-family: var(--r-code-font); }
+          .reveal ol.leyenda { columns: 2; column-gap: 40px; font-size: 0.5em; max-width: 920px; margin: 8px auto 0; padding-left: 1.4em; text-align: left; }
+          .reveal ol.leyenda li { margin: 2px 0; break-inside: avoid; }
+          @media (prefers-reduced-motion: reduce) { .reveal svg .punto { display: none; } }
+        </style>
+        <h2>Las relaciones</h2>
+        <svg class="anim" viewBox="0 0 960 380" role="img" aria-label="Las tablas users, proyectos, curriculos, ciclos_formativos y proyecto_user. proyectos.docente_id apunta a users: uno a muchos, con docente() y proyectosDirigidos(). curriculos.user_id, único, apunta a users: uno a uno, con curriculo() y user(); curriculos.ciclo_id apunta a ciclos_formativos, con ciclo(). proyecto_user une proyectos y users: muchos a muchos, con participantes() y proyectos(). El nombre del docente de un proyecto se obtiene siguiendo la flecha del docente: un SELECT en users con el docente_id del proyecto, que devuelve Elena Ruiz">
+          <defs>
+            <marker id="m63-fl-morado" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#7C3AED"/></marker>
+            <marker id="m63-fl-verde" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#059669"/></marker>
+            <marker id="m63-fl-rosa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#DB2777"/></marker>
+          </defs>
+          <rect x="0" y="0" width="960" height="380" rx="14" fill="#F8FAFC"/>
+
+          <!-- Las tablas -->
+          <rect x="40" y="30" width="210" height="110" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+          <text x="145" y="52" text-anchor="middle" font-size="15" class="mono" font-weight="700" fill="#B45309">proyectos</text>
+          <text x="58" y="76" font-size="12" class="mono" fill="#78350F">id</text>
+          <text x="58" y="96" font-size="12" class="mono" fill="#78350F">docente_id</text>
+          <text x="58" y="116" font-size="12" class="mono" fill="#78350F">nombre</text>
+
+          <rect x="380" y="145" width="200" height="110" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+          <text x="480" y="167" text-anchor="middle" font-size="15" class="mono" font-weight="700" fill="#1E3A8A">users</text>
+          <text x="398" y="191" font-size="12" class="mono" fill="#1E3A8A">id</text>
+          <text x="398" y="211" font-size="12" class="mono" fill="#1E3A8A">name</text>
+          <text x="398" y="231" font-size="12" class="mono" fill="#1E3A8A">email</text>
+
+          <rect x="710" y="30" width="210" height="110" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+          <text x="815" y="52" text-anchor="middle" font-size="15" class="mono" font-weight="700" fill="#065F46">curriculos</text>
+          <text x="728" y="76" font-size="12" class="mono" fill="#064E3B">id</text>
+          <text x="728" y="96" font-size="12" class="mono" fill="#064E3B">user_id <tspan font-size="10" fill="#047857">(único)</tspan></text>
+          <text x="728" y="116" font-size="12" class="mono" fill="#064E3B">ciclo_id</text>
+
+          <rect x="710" y="255" width="210" height="95" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+          <text x="815" y="277" text-anchor="middle" font-size="15" class="mono" font-weight="700" fill="#334155">ciclos_formativos</text>
+          <text x="728" y="301" font-size="12" class="mono" fill="#334155">id</text>
+          <text x="728" y="321" font-size="12" class="mono" fill="#334155">codigo</text>
+
+          <rect x="40" y="255" width="210" height="95" rx="10" fill="#FDF2F8" stroke="#DB2777" stroke-width="2"/>
+          <text x="145" y="277" text-anchor="middle" font-size="15" class="mono" font-weight="700" fill="#9D174D">proyecto_user</text>
+          <text x="58" y="301" font-size="12" class="mono" fill="#831843">proyecto_id</text>
+          <text x="58" y="321" font-size="12" class="mono" fill="#831843">user_id</text>
+
+          <!-- 1 · Uno a muchos: el docente -->
+          <g class="fragment" data-fragment-index="1">
+            <path d="M250 92 C 320 92, 310 187, 376 187" fill="none" stroke="#7C3AED" stroke-width="3" marker-end="url(#m63-fl-morado)"/>
+            <rect x="262" y="40" width="108" height="20" rx="10" fill="#EDE9FE" stroke="#7C3AED"/>
+            <text x="316" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">1:N</text>
+            <text x="316" y="78" text-anchor="middle" font-size="11" class="mono" fill="#5B21B6">docente()</text>
+            <text x="300" y="215" text-anchor="middle" font-size="10" class="mono" fill="#5B21B6">proyectosDirigidos()</text>
+            <circle cx="22" cy="92" r="11" fill="#7C3AED"/><text x="22" y="97" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">1</text>
+          </g>
+
+          <!-- 2 · Uno a uno: el currículo (y su ciclo) -->
+          <g class="fragment" data-fragment-index="2">
+            <path d="M710 92 C 640 92, 650 187, 584 187" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#m63-fl-verde)"/>
+            <path d="M815 140 L 815 251" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#m63-fl-verde)"/>
+            <rect x="590" y="40" width="108" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+            <text x="644" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">1:1</text>
+            <text x="644" y="78" text-anchor="middle" font-size="11" class="mono" fill="#065F46">user()</text>
+            <text x="660" y="215" text-anchor="middle" font-size="10" class="mono" fill="#065F46">curriculo()</text>
+            <text x="825" y="200" font-size="11" class="mono" fill="#065F46">ciclo()</text>
+            <circle cx="938" cy="92" r="11" fill="#059669"/><text x="938" y="97" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">2</text>
+          </g>
+
+          <!-- 3 · Muchos a muchos: los participantes -->
+          <g class="fragment" data-fragment-index="3">
+            <path d="M145 255 L 145 144" fill="none" stroke="#DB2777" stroke-width="3" marker-end="url(#m63-fl-rosa)"/>
+            <path d="M250 317 C 320 317, 330 240, 376 240" fill="none" stroke="#DB2777" stroke-width="3" marker-end="url(#m63-fl-rosa)"/>
+            <rect x="262" y="330" width="108" height="20" rx="10" fill="#FCE7F3" stroke="#DB2777"/>
+            <text x="316" y="344" text-anchor="middle" font-size="11" font-weight="700" fill="#9D174D">N:M</text>
+            <text x="155" y="205" font-size="10" class="mono" fill="#9D174D">participantes()</text>
+            <text x="320" y="292" text-anchor="middle" font-size="10" class="mono" fill="#9D174D">proyectos()</text>
+            <circle cx="22" cy="300" r="11" fill="#DB2777"/><text x="22" y="305" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">3</text>
+          </g>
+
+          <!-- 4 · El nombre del docente recorre la flecha -->
+          <g class="fragment" data-fragment-index="4">
+            <rect x="52" y="81" width="186" height="20" rx="4" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+            <rect x="392" y="176" width="176" height="20" rx="4" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+            <rect x="400" y="272" width="290" height="88" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+            <text x="545" y="296" text-anchor="middle" font-size="13" class="mono" font-weight="700" fill="#1E3A8A">$proyecto-&gt;docente-&gt;name</text>
+            <text x="545" y="318" text-anchor="middle" font-size="11" class="mono" fill="#1E40AF">select * from users where id = ?</text>
+            <text x="545" y="342" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">→ "Elena Ruiz"</text>
+            <circle cx="412" cy="272" r="11" fill="#2563EB"/><text x="412" y="277" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">4</text>
+          </g>
+
+          <!-- Animación del paso actual -->
+          <g class="fragment fade-in-then-out punto" data-fragment-index="1"><circle r="7" fill="#6D28D9"><animateMotion dur="2s" repeatCount="indefinite" path="M250 92 C 320 92, 310 187, 378 187"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="2"><circle r="7" fill="#047857"><animateMotion dur="2.4s" repeatCount="indefinite" path="M710 92 C 640 92, 650 187, 582 187 M815 140 L 815 253"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="3"><circle r="7" fill="#BE185D"><animateMotion dur="2.4s" repeatCount="indefinite" path="M145 255 L 145 142 M250 317 C 320 317, 330 240, 378 240"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="4"><circle r="7" fill="#1D4ED8"><animateMotion dur="2s" repeatCount="indefinite" path="M250 92 C 320 92, 310 187, 378 187"/></circle></g>
+        </svg>
+        <ol class="leyenda">
+          <li class="fragment" data-fragment-index="1"><strong>1:N.</strong> <code>proyectos.docente_id</code> apunta a <code>users</code>: <code>docente()</code> y <code>proyectosDirigidos()</code></li>
+          <li class="fragment" data-fragment-index="2"><strong>1:1.</strong> <code>curriculos.user_id</code>, único, apunta a <code>users</code>; y su <code>ciclo_id</code>, a <code>ciclos_formativos</code></li>
+          <li class="fragment" data-fragment-index="3"><strong>N:M.</strong> <code>proyecto_user</code> une las dos tablas: <code>participantes()</code> y <code>proyectos()</code></li>
+          <li class="fragment" data-fragment-index="4"><code>$proyecto-&gt;docente-&gt;name</code> sigue la flecha: un <code>SELECT</code> en <code>users</code></li>
+        </ol>
+        <aside class="notes">
+          La flecha va siempre de la clave ajena a la clave primaria. El modelo que tiene la clave ajena usa belongsTo.
+          En 1:1 la diferencia con 1:N es solo el índice único de user_id.
+          En N:M ninguna de las dos tablas tiene la clave: la tiene la tabla intermedia.
+        </aside>
+      </section>
+
+      <!-- 4 · Las claves ajenas, por fin -->
+      <section>
+        <h2>Las claves ajenas, por fin</h2>
+        <p class="small-text">En 6.1, <code>docente_id</code> era una columna más. Ahora, una migración que modifica la tabla:</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="3|10">
+public function up(): void
+{
+    Schema::table('proyectos', function (Blueprint $table) {
+        $table-&gt;foreign('docente_id')-&gt;references('id')-&gt;on('users');
+    });
+}
+
+public function down(): void
+{
+    Schema::table('proyectos', function (Blueprint $table) {
+        $table-&gt;dropForeign(['docente_id']);
+    });
+}
+        </code></pre>
+      </section>
+
+      <!-- 5 · Lo que cambia -->
+      <section>
+        <h2>Desde ahora…</h2>
+        <ul class="small-text">
+          <li class="fragment"><code>Proyecto::create(['docente_id' =&gt; 999, …])</code> falla: no hay usuario 999.</li>
+          <li class="fragment">Sin <code>onDelete</code>, el gestor <strong>impide</strong> borrar un usuario que dirige proyectos.</li>
+          <li class="fragment"><code>migrate:fresh --seed</code> funciona porque <code>DatabaseSeeder</code> crea los usuarios <strong>antes</strong> que los proyectos.</li>
+        </ul>
+      </section>
+
+      <!-- 6 · Uno a muchos -->
+      <section>
+        <h2>Uno a muchos</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1-5|7-11">
+// Proyecto: tiene la clave ajena
+public function docente(): BelongsTo
+{
+    return $this-&gt;belongsTo(User::class, 'docente_id');
+}
+
+// User: los proyectos lo apuntan
+public function proyectosDirigidos(): HasMany
+{
+    return $this-&gt;hasMany(Proyecto::class, 'docente_id');
+}
+        </code></pre>
+        <p class="small-text fragment"><code>belongsTo()</code>, "pertenece a", en el modelo que <strong>tiene</strong> la clave ajena; <code>hasMany()</code>, "tiene muchos", en el otro.</p>
+      </section>
+
+      <!-- 7 · Qué deduce -->
+      <section>
+        <h2>La clave ajena, deducida</h2>
+        <table>
+          <thead>
+            <tr><th>Método</th><th>Deduce</th><th>Aquí</th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><th>belongsTo()</th><td>El <strong>método</strong> + <code>_id</code></td><td><code>docente_id</code>: sobra el argumento</td></tr>
+            <tr class="fragment"><th>hasMany(), hasOne()</th><td>El <strong>modelo</strong> que la define + <code>_id</code></td><td><code>user_id</code>: el argumento hace falta</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 8 · Propiedad o método -->
+      <section>
+        <h2>¿Propiedad o método?</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|2|4|5">
+$proyecto-&gt;docente-&gt;name;            // "Elena Ruiz": el modelo relacionado
+$proyecto-&gt;docente();                // la relación: una consulta por construir
+
+$elena-&gt;proyectosDirigidos;          // una colección con sus dos proyectos
+$elena-&gt;proyectosDirigidos()-&gt;where('dominio', 'like', 'D%')-&gt;count();   // 1
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment"><strong>Propiedad:</strong> la consulta se ejecuta la primera vez, y el resultado se guarda en el objeto.</li>
+          <li class="fragment"><strong>Método:</strong> un constructor de consultas, al que se añaden condiciones (6.2).</li>
+        </ul>
+      </section>
+
+      <!-- 9 · N+1 -->
+      <section>
+        <h2>El problema N+1</h2>
+        <p class="small-text">La tarjeta del listado muestra el docente:</p>
+        <pre class="compacto"><code class="language-php" data-trim>
+@foreach ($proyectos as $proyecto)
+    {{ $proyecto-&gt;docente-&gt;name }}
+@endforeach
+        </code></pre>
+        <p class="small-text fragment">Diez proyectos: <strong>once</strong> consultas, una para los proyectos y una por docente. Mil proyectos, mil y una.</p>
+      </section>
+
+      <!-- 10 · with -->
+      <section>
+        <h2>La carga anticipada</h2>
+        <pre class="compacto"><code class="language-php" data-trim>
+$proyectos = Proyecto::with('docente')-&gt;orderBy('nombre')-&gt;get();
+        </code></pre>
+        <p class="small-text fragment">Dos consultas, pase lo que pase:</p>
+        <pre class="compacto fragment"><code class="language-sql" data-trim>
+select * from `proyectos` order by `nombre` asc
+select * from `users` where `users`.`id` in (1, 2, 3, 4)
+        </code></pre>
+        <p class="small-text muted fragment"><em>Eager loading</em>: los docentes, de una vez.</p>
+      </section>
+
+      <!-- 11 · Otras cargas -->
+      <section>
+        <h2>Más carga anticipada</h2>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>with(['docente', 'participantes'])</th><td>Varias relaciones</td></tr>
+            <tr class="fragment"><th>with('curriculo.ciclo')</th><td>Una relación de una relación</td></tr>
+            <tr class="fragment"><th>withCount('proyectosDirigidos')</th><td>Solo cuántos: <code>proyectos_dirigidos_count</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 12 · Uno a uno: la tabla -->
+      <section>
+        <h2>Uno a uno: el currículo</h2>
+        <p class="small-text">El <code>$_SESSION['curriculo']</code> de 4.4, ahora con su tabla:</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="3|4|5-6">
+Schema::create('curriculos', function (Blueprint $table) {
+    $table-&gt;id();
+    $table-&gt;foreignId('user_id')-&gt;unique()-&gt;constrained()-&gt;cascadeOnDelete();
+    $table-&gt;foreignId('ciclo_id')-&gt;nullable()-&gt;constrained('ciclos_formativos')-&gt;nullOnDelete();
+    $table-&gt;string('video_curriculum')-&gt;nullable();
+    $table-&gt;string('texto_curriculum')-&gt;nullable();
+    $table-&gt;timestamps();
+});
+        </code></pre>
+      </section>
+
+      <!-- 13 · Las columnas -->
+      <section>
+        <h2>Las columnas</h2>
+        <ul class="small-text">
+          <li class="fragment"><code>user_id</code>, <strong>único</strong>: lo que hace la relación uno a uno. <code>constrained()</code> deduce <code>users</code>.</li>
+          <li class="fragment"><code>ciclo_id</code>: el ciclo del catálogo; opcional, y <code>NULL</code> si se borra el ciclo.</li>
+          <li class="fragment"><code>video_curriculum</code>, como en <em>v0</em>; <code>texto_curriculum</code>, la ruta del PDF del Bloque 7.</li>
+          <li class="fragment">El nombre no se repite: está en <code>users</code>, y se llega por la relación.</li>
+        </ul>
+      </section>
+
+      <!-- 14 · El modelo Curriculo -->
+      <section>
+        <h2>El modelo <code>Curriculo</code></h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="3-6|8-11|14-17">
+class Curriculo extends Model
+{
+    public function user(): BelongsTo
+    {
+        return $this-&gt;belongsTo(User::class);
+    }
+
+    public function ciclo(): BelongsTo
+    {
+        return $this-&gt;belongsTo(CicloFormativo::class, 'ciclo_id');
+    }
+}
+
+// User
+public function curriculo(): HasOne
+{
+    return $this-&gt;hasOne(Curriculo::class);
+}
+        </code></pre>
+        <p class="small-text muted fragment"><code>hasOne()</code> devuelve un modelo, o <code>null</code>: <code>$ana-&gt;curriculo-&gt;ciclo-&gt;nombre</code>.</p>
+      </section>
+
+      <!-- 15 · Crear a través de la relación -->
+      <section>
+        <h2>Crear a través de la relación</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|3-6|8-13">
+$ciclos = CicloFormativo::pluck('id', 'codigo');
+
+$curriculos = [
+    'ana.lopez@marcapersonalfp.test' =&gt; ['DAPW3', 'https://youtu.be/curriculo1'],
+    // Marcos Pérez (DAPM3) y Laura García (ASIR3)
+];
+
+foreach ($curriculos as $email =&gt; [$ciclo, $video]) {
+    User::where('email', $email)-&gt;first()-&gt;curriculo()-&gt;create([
+        'ciclo_id' =&gt; $ciclos[$ciclo],
+        'video_curriculum' =&gt; $video,
+    ]);
+}
+        </code></pre>
+        <p class="small-text fragment"><code>curriculo()-&gt;create()</code> pone el <code>user_id</code> solo. <code>[$ciclo, $video]</code>: la desestructuración de 3.3.</p>
+      </section>
+
+      <!-- 16 · Muchos a muchos: la tabla intermedia -->
+      <section>
+        <h2>Muchos a muchos</h2>
+        <p class="small-text">Ninguna de las dos tablas puede guardar una lista: hace falta una <strong>tabla intermedia</strong>.</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="3-4|6">
+Schema::create('proyecto_user', function (Blueprint $table) {
+    $table-&gt;id();
+    $table-&gt;foreignId('proyecto_id')-&gt;constrained()-&gt;cascadeOnDelete();
+    $table-&gt;foreignId('user_id')-&gt;constrained()-&gt;cascadeOnDelete();
+    $table-&gt;timestamps();
+    $table-&gt;unique(['proyecto_id', 'user_id']);
+});
+        </code></pre>
+        <p class="small-text muted fragment">El convenio: los dos modelos en singular, en orden alfabético, unidos por <code>_</code>.</p>
+      </section>
+
+      <!-- 17 · belongsToMany -->
+      <section>
+        <h2><code>belongsToMany()</code> ×2</h2>
+        <pre class="compacto"><code class="language-php" data-trim>
+// Proyecto
+public function participantes(): BelongsToMany
+{
+    return $this-&gt;belongsToMany(User::class)-&gt;withTimestamps();
+}
+
+// User
+public function proyectos(): BelongsToMany
+{
+    return $this-&gt;belongsToMany(Proyecto::class)-&gt;withTimestamps();
+}
+        </code></pre>
+        <p class="small-text muted fragment">Fuera del convenio: <code>belongsToMany(User::class, 'participaciones', 'proyecto_id', 'alumno_id')</code>.</p>
+      </section>
+
+      <!-- 18 · attach, detach, sync -->
+      <section>
+        <h2>La tabla intermedia, desde la relación</h2>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>attach($id)</th><td>Añade una pareja (o un array de <code>id</code>)</td></tr>
+            <tr class="fragment"><th>detach($id)</th><td>La quita; sin argumentos, todas</td></tr>
+            <tr class="fragment"><th>sync([5, 6])</th><td>Deja exactamente esas: añade y quita</td></tr>
+          </tbody>
+        </table>
+        <pre class="compacto fragment"><code class="language-php" data-trim>
+User::where('email', 'ana.lopez@marcapersonalfp.test')-&gt;first()-&gt;proyectos()-&gt;attach([1, 3]);
+        </code></pre>
+      </section>
+
+      <!-- 19 · El controlador -->
+      <section>
+        <h2>Publicar las relaciones</h2>
+        <p class="small-text">El controlador carga lo que va a usar la vista:</p>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="2|6">
+// index
+$consulta = Proyecto::with('docente')-&gt;orderBy('nombre');
+
+// show
+$proyecto = Proyecto::with(['docente', 'participantes'])-&gt;findOrFail($id);
+        </code></pre>
+      </section>
+
+      <!-- 20 · La vista -->
+      <section>
+        <h2>El detalle</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|3-9">
+&lt;p&gt;&lt;strong&gt;Docente:&lt;/strong&gt; {{ $proyecto-&gt;docente-&gt;name }}&lt;/p&gt;
+
+&lt;ul&gt;
+    @forelse ($proyecto-&gt;participantes as $participante)
+        &lt;li&gt;{{ $participante-&gt;name }}&lt;/li&gt;
+    @empty
+        &lt;li&gt;Todavía no tiene participantes.&lt;/li&gt;
+    @endforelse
+&lt;/ul&gt;
+        </code></pre>
+      </section>
+
+      <!-- 21 · El perfil -->
+      <section>
+        <h2>El perfil, con su currículo</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="3-5">
+public function __invoke(?int $id = null): View
+{
+    $usuario = $id === null
+        ? auth()-&gt;user()
+        : User::with(['curriculo.ciclo', 'proyectos'])-&gt;findOrFail($id);
+
+    return view('perfil', ['id' =&gt; $id, 'usuario' =&gt; $usuario]);
+}
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment">Sin <code>{id}</code>, el usuario identificado… que puede no haberlo.</li>
+          <li class="fragment">Sin currículo, <code>$usuario-&gt;curriculo</code> es <code>null</code>: <code>@if</code>, o el <em>nullsafe</em> <code>?-&gt;</code>.</li>
+        </ul>
+      </section>
+
+      <!-- 22 · Entorno -->
+      <section>
+        <h2>El entorno</h2>
+        <p class="small-text"><strong>Curso 2026/27:</strong> los ejercicios, en el <em>issue</em> de 6.3 del <em>ePortfolio</em>. En <em>marcapersonalfp</em>, la solución del docente y <code>php artisan migrate:fresh --seed</code>.</p>
+        <p class="small-text">Rama nueva, en la VM:</p>
+        <pre class="compacto"><code class="language-bash" data-trim>
+git switch main
+git pull upstream main
+git switch -c RA6_3
+        </code></pre>
+      </section>
+
+      <!-- 23 · Ejercicios 1-2 -->
+      <section>
+        <h2>Ejercicios (1/2)</h2>
+        <ol class="pasos compacta">
+          <li><strong>La clave ajena del docente.</strong> Su migración; la <strong>Vista de relaciones</strong> de <em>phpMyAdmin</em>; un proyecto con <code>docente_id</code> 999 en <code>tinker</code>.</li>
+          <li><strong>Uno a muchos.</strong> <code>docente()</code> y <code>proyectosDirigidos()</code>; el nombre del docente en el detalle y en la tarjeta, con <code>with()</code>.</li>
+          <li><strong>Uno a uno.</strong> <code>curriculos</code>, <code>Curriculo</code> y <code>curriculo()</code>; Marcos y Laura en <code>UserSeeder</code>; <code>CurriculoSeeder</code>; el perfil con el currículo.</li>
+        </ol>
+      </section>
+
+      <!-- 24 · Ejercicios 4-5 -->
+      <section>
+        <h2>Ejercicios (2/2)</h2>
+        <ol class="pasos compacta" start="4">
+          <li><strong>Muchos a muchos.</strong> <code>proyecto_user</code>, <code>participantes()</code> y <code>proyectos()</code>; los participantes en el <em>seeder</em>, en el detalle y en el perfil.</li>
+          <li><strong>Investiga.</strong> <code>preventLazyLoading()</code> sin el <code>with()</code>; borrar a Ana López, y a Elena Ruiz; el segundo argumento de <code>belongsTo()</code> y de <code>hasMany()</code>.</li>
+        </ol>
+      </section>
+
+      <!-- 25 · Puente -->
+      <section>
+        <h2>Puente</h2>
+        <div class="cols">
+          <div class="panel">
+            <h3>En <em>v0</em></h3>
+            <p class="small-text">El currículo, aislado en la sesión de cada alumno (4.4): no había forma de saber quién participaba en qué.</p>
+          </div>
+          <div class="panel fpm fragment">
+            <h3>En <em>Laravel</em></h3>
+            <p class="small-text">Las claves ajenas garantizan que lo apuntado existe, y <em>Eloquent</em> las convierte en métodos: <code>$proyecto-&gt;docente-&gt;name</code>.</p>
+          </div>
+        </div>
+        <p class="small-text muted fragment" style="margin-top:0.8em">Esto que haríamos a mano, el framework lo automatiza así.</p>
+      </section>
+
+      <!-- 26 · Autocorrección -->
+      <section>
+        <h2>Comprueba tu solución (opcional)</h2>
+        <ol class="pasos">
+          <li>Copia <code>RA6_3_RelacionesTest.php</code> a <code>tests/Feature/</code></li>
+          <li>En el terminal de <code>workspace</code>, ejecuta ese test:</li>
+        </ol>
+        <pre class="compacto"><code class="language-bash" data-trim>
+php artisan test --filter=RA6_3_RelacionesTest
+        </code></pre>
+        <p class="small-text">Cubre los ejercicios <strong>1 a 4</strong>.</p>
+        <p class="small-text">Si todo está bien: <code class="nw">Tests: 9 passed (27 assertions)</code></p>
+        <p class="small-text muted">Los de 6.1, 6.2 y el Bloque 5 deben seguir pasando: <code>php artisan test --filter="RA5_|RA6_"</code></p>
+      </section>
+
+      <!-- 27 · Siguiente -->
+      <section>
+        <p class="small-text muted">Siguiente</p>
+        <h2>6.4. Altas, cambios y bajas; transacciones y bloqueos</h2>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/notes.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      slideNumber: 'c/t',
+      transition: 'slide',
+      // Al exportar a PDF (añadir ?print-pdf a la URL): una página por diapositiva, con todos los fragmentos visibles
+      pdfSeparateFragments: false,
+      plugins: [ RevealHighlight, RevealNotes ]
+    });
+  </script>
+</body>
+</html>
