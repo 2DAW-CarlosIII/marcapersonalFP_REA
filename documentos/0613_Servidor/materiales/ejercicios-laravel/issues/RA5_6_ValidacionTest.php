@@ -35,9 +35,10 @@ class RA5_6_ValidacionTest extends TestCase
 
     // Datos válidos de cada tabla. Durante los tests, Laravel no exige el token CSRF.
 
+    // El estudiante y la tarea existen en la base de datos desde 6.2: desde 6.4, se comprueba.
     private const EVIDENCIA = [
-        'estudiante_id' => 5,
-        'tarea_id' => 4,
+        'estudiante_id' => 1,
+        'tarea_id' => 1,
         'url' => 'https://example.com/evidencias/9',
         'descripcion' => 'Formularios con validación',
         'estado_validacion' => 'pendiente',
@@ -177,9 +178,11 @@ class RA5_6_ValidacionTest extends TestCase
             ->assertRedirect(route("{$recurso}.index"))
             ->assertSessionHas('mensaje', $mensaje);
 
-        // Siguiendo la redirección, el mensaje aparece en el listado.
+        // Siguiendo la redirección, el mensaje aparece en el listado. Con otro código: desde 6.4, el
+        // primer alta se guarda, y el código no se puede repetir.
+        $otra = isset($datos['codigo']) ? [...$datos, 'codigo' => $datos['codigo'] . '2'] : $datos;
         $this->followingRedirects()
-            ->post("/{$recurso}", $datos)
+            ->post("/{$recurso}", $otra)
             ->assertOk()
             ->assertSeeText($mensaje);
     }

@@ -86,9 +86,10 @@ class RA5_6_FormulariosTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertSessionHas('mensaje');
 
-        // Siguiendo la redirección, el mensaje aparece en el listado.
+        // Siguiendo la redirección, el mensaje aparece en el listado. Con otro dominio: desde 6.4, el
+        // primer alta se guarda, y el dominio no se puede repetir.
         $this->followingRedirects()
-            ->post('/proyectos', self::VALIDO)
+            ->post('/proyectos', [...self::VALIDO, 'dominio' => 'Robotica2'])
             ->assertOk()
             ->assertSeeText('Proyecto «Robótica» creado.');
     }
