@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" role="img" aria-label="Las tablas users, proyectos, curriculos, ciclos_formativos y proyecto_user. proyectos.docente_id apunta a users: uno a muchos, con docente() y proyectosDirigidos(). curriculos.user_id, único, apunta a users: uno a uno, con curriculo() y user(); curriculos.ciclo_id apunta a ciclos_formativos, con ciclo(). proyecto_user une proyectos y users: muchos a muchos, con participantes() y proyectos(). El nombre del docente de un proyecto se obtiene siguiendo la flecha del docente: un SELECT en users con el docente_id del proyecto, que devuelve Elena Ruiz" font-family="'Source Sans Pro', Helvetica, Arial, sans-serif">
+  <title>Las tablas users, proyectos, curriculos, ciclos_formativos y proyecto_user. proyectos.docente_id apunta a users: uno a muchos, con docente() y proyectosDirigidos(). curriculos.user_id, único, apunta a users: uno a uno, con curriculo() y user(); curriculos.ciclo_id apunta a ciclos_formativos, con ciclo(). proyecto_user une proyectos y users: muchos a muchos, con participantes() y proyectos(). El nombre del docente de un proyecto se obtiene siguiendo la flecha del docente: un SELECT en users con el docente_id del proyecto, que devuelve Elena Ruiz</title>
+  <defs>
+    <marker id="m63-fl-morado" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#7C3AED"/></marker>
+    <marker id="m63-fl-verde" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#059669"/></marker>
+    <marker id="m63-fl-rosa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#DB2777"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="380" rx="14" fill="#F8FAFC"/>
+
+  <!-- Las tablas -->
+  <rect x="40" y="30" width="210" height="110" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+  <text x="145" y="52" text-anchor="middle" font-size="15" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#B45309">proyectos</text>
+  <text x="58" y="76" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">id</text>
+  <text x="58" y="96" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">docente_id</text>
+  <text x="58" y="116" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#78350F">nombre</text>
+
+  <rect x="380" y="145" width="200" height="110" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="480" y="167" text-anchor="middle" font-size="15" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#1E3A8A">users</text>
+  <text x="398" y="191" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#1E3A8A">id</text>
+  <text x="398" y="211" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#1E3A8A">name</text>
+  <text x="398" y="231" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#1E3A8A">email</text>
+
+  <rect x="710" y="30" width="210" height="110" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <text x="815" y="52" text-anchor="middle" font-size="15" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#065F46">curriculos</text>
+  <text x="728" y="76" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#064E3B">id</text>
+  <text x="728" y="96" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#064E3B">user_id <tspan font-size="10" fill="#047857">(único)</tspan></text>
+  <text x="728" y="116" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#064E3B">ciclo_id</text>
+
+  <rect x="710" y="255" width="210" height="95" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+  <text x="815" y="277" text-anchor="middle" font-size="15" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#334155">ciclos_formativos</text>
+  <text x="728" y="301" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#334155">id</text>
+  <text x="728" y="321" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#334155">codigo</text>
+
+  <rect x="40" y="255" width="210" height="95" rx="10" fill="#FDF2F8" stroke="#DB2777" stroke-width="2"/>
+  <text x="145" y="277" text-anchor="middle" font-size="15" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#9D174D">proyecto_user</text>
+  <text x="58" y="301" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#831843">proyecto_id</text>
+  <text x="58" y="321" font-size="12" font-family="'Source Code Pro', Consolas, monospace" fill="#831843">user_id</text>
+
+  <!-- 1 · Uno a muchos: el docente -->
+  <g>
+    <path d="M250 92 C 320 92, 310 187, 376 187" fill="none" stroke="#7C3AED" stroke-width="3" marker-end="url(#m63-fl-morado)"/>
+    <rect x="262" y="40" width="108" height="20" rx="10" fill="#EDE9FE" stroke="#7C3AED"/>
+    <text x="316" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">1:N</text>
+    <text x="316" y="78" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#5B21B6">docente()</text>
+    <text x="300" y="215" text-anchor="middle" font-size="10" font-family="'Source Code Pro', Consolas, monospace" fill="#5B21B6">proyectosDirigidos()</text>
+    <circle cx="22" cy="92" r="11" fill="#7C3AED"/><text x="22" y="97" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">1</text>
+  </g>
+
+  <!-- 2 · Uno a uno: el currículo (y su ciclo) -->
+  <g>
+    <path d="M710 92 C 640 92, 650 187, 584 187" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#m63-fl-verde)"/>
+    <path d="M815 140 L 815 251" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#m63-fl-verde)"/>
+    <rect x="590" y="40" width="108" height="20" rx="10" fill="#D1FAE5" stroke="#059669"/>
+    <text x="644" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">1:1</text>
+    <text x="644" y="78" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#065F46">user()</text>
+    <text x="660" y="215" text-anchor="middle" font-size="10" font-family="'Source Code Pro', Consolas, monospace" fill="#065F46">curriculo()</text>
+    <text x="825" y="200" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#065F46">ciclo()</text>
+    <circle cx="938" cy="92" r="11" fill="#059669"/><text x="938" y="97" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">2</text>
+  </g>
+
+  <!-- 3 · Muchos a muchos: los participantes -->
+  <g>
+    <path d="M145 255 L 145 144" fill="none" stroke="#DB2777" stroke-width="3" marker-end="url(#m63-fl-rosa)"/>
+    <path d="M250 317 C 320 317, 330 240, 376 240" fill="none" stroke="#DB2777" stroke-width="3" marker-end="url(#m63-fl-rosa)"/>
+    <rect x="262" y="330" width="108" height="20" rx="10" fill="#FCE7F3" stroke="#DB2777"/>
+    <text x="316" y="344" text-anchor="middle" font-size="11" font-weight="700" fill="#9D174D">N:M</text>
+    <text x="155" y="205" font-size="10" font-family="'Source Code Pro', Consolas, monospace" fill="#9D174D">participantes()</text>
+    <text x="320" y="292" text-anchor="middle" font-size="10" font-family="'Source Code Pro', Consolas, monospace" fill="#9D174D">proyectos()</text>
+    <circle cx="22" cy="300" r="11" fill="#DB2777"/><text x="22" y="305" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">3</text>
+  </g>
+
+  <!-- 4 · El nombre del docente recorre la flecha -->
+  <g>
+    <rect x="52" y="81" width="186" height="20" rx="4" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+    <rect x="392" y="176" width="176" height="20" rx="4" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+    <rect x="400" y="272" width="290" height="88" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+    <text x="545" y="296" text-anchor="middle" font-size="13" font-family="'Source Code Pro', Consolas, monospace" font-weight="700" fill="#1E3A8A">$proyecto-&gt;docente-&gt;name</text>
+    <text x="545" y="318" text-anchor="middle" font-size="11" font-family="'Source Code Pro', Consolas, monospace" fill="#1E40AF">select * from users where id = ?</text>
+    <text x="545" y="342" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">→ "Elena Ruiz"</text>
+    <circle cx="412" cy="272" r="11" fill="#2563EB"/><text x="412" y="277" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">4</text>
+  </g>
+
+</svg>

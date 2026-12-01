@@ -85,8 +85,8 @@ Los datos de _marcapersonalFP_ salen de los arrays y pasan a una base de datos _
 
 1. [Conexión a la base de datos, _migraciones_ y _Schema Builder_](./RA6_1_migraciones.md)
 2. [Modelos _Eloquent_, _seeders_ y consultas](./RA6_2_eloquent.md)
-3. 🔁 Relaciones: [Relaciones entre modelos](./08_relaciones.md) · [Uno a uno](./081_relaciones_unoAuno.md) · [Uno a muchos](./082_relaciones_unoAmuchos.md) · [Muchos a muchos](./083_relaciones_muchosAmuchos.md) · [Insertar y actualizar con relaciones](./084_DML_Relaciones.md) · [Ejercicios](./085_ejerciciosRelaciones.md)
-4. 🔁 Altas, cambios y bajas; transacciones y **bloqueos**; pruebas: [Constructor de consultas (Query Builder)](./046_queryBuilder.md) · Ejercicios: [FamiliaProfesional](./0471_BDFamiliaProfesional.md) · [Currículos](./0472_BDCurriculo.md) · [Reconocimientos](./0473_BDReconocimiento.md) · [Actividades](./0474_BDActividad.md) · [Crear/modificar](./0475_crearModificarFamiliaProfesional.md) · [Ficheros](./0476_utilizarFicheros.md) (pasará al Bloque 7)
+3. [Relaciones](./RA6_3_relaciones.md)
+4. 🔁 Altas, cambios y bajas; transacciones y **bloqueos**; pruebas: [Constructor de consultas (Query Builder)](./046_queryBuilder.md) · [Insertar y actualizar con relaciones](./084_DML_Relaciones.md) · [Ejercicios de relaciones](./085_ejerciciosRelaciones.md) · Ejercicios: [FamiliaProfesional](./0471_BDFamiliaProfesional.md) · [Currículos](./0472_BDCurriculo.md) · [Reconocimientos](./0473_BDReconocimiento.md) · [Actividades](./0474_BDActividad.md) · [Crear/modificar](./0475_crearModificarFamiliaProfesional.md) · [Ficheros](./0476_utilizarFicheros.md) (pasará al Bloque 7)
 
 ## Bloque 7. Servicios web reutilizables (RA7)
 
