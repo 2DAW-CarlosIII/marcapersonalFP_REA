@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>6.4. Guardar, de forma consistente · marcapersonalFP</title>
+
+  <!--
+    reveal.js 6.0.2 cargado desde CDN con la versión fijada.
+
+    IMPORTANTE (cambio de la v5 a la v6): ya no existe la carpeta plugin/ en la raíz
+    del paquete. Todo cuelga de dist/:
+        dist/reveal.js · dist/reveal.css · dist/reset.css · dist/theme/*.css
+        dist/plugin/notes.js · dist/plugin/highlight.js · dist/plugin/highlight/monokai.css
+
+    Para trabajar SIN Internet: descarga el paquete (npm pack reveal.js@6.0.2),
+    copia su carpeta dist/ junto a este fichero y sustituye
+    "https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/" por "./reveal.js/".
+  -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/theme/black.css">
+  <!-- Tema del código resaltado -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/highlight/monokai.css">
+
+  <style>
+    /* ═══════════ Estilo base: el de tus presentaciones anteriores ═══════════ */
+    .reveal section img { background:none; border:none; box-shadow:none; }
+    .reveal h1, .reveal h2, .reveal h3 { color: #13DAEC; }
+    .reveal ul { list-style-type: none; }
+    .reveal ul li { margin: 10px 0; }
+    .small-text { font-size: 0.7em; }
+
+    /* Tooltips: mismo mecanismo que en las otras presentaciones.
+       Las clases .file-type / .access-type / .db-type eran idénticas y aquí se unifican en .has-tip */
+    .has-tip {
+      cursor: pointer;
+      position: relative;
+      display: inline-block;
+      padding: 5px;
+      margin: 5px 0;
+    }
+    .has-tip:hover { color: #13DAEC; }
+
+    .tooltip {
+      visibility: hidden;
+      position: absolute;
+      z-index: 1;
+      width: 400px;
+      background-color: rgba(0,0,0,0.9);
+      color: #fff;
+      text-align: left;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 0.6em;
+      font-weight: normal;
+      left: 90%;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 1px solid rgba(19,218,236,0.45);   /* añadido: sobre fondo oscuro, sin borde casi no se distingue */
+    }
+    .has-tip:hover .tooltip { visibility: visible; }
+    .tooltip::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 100%;
+      margin-top: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: transparent rgba(0,0,0,0.9) transparent transparent;
+    }
+
+    /* Logo del centro */
+    .bg-logo {
+      position: fixed;
+      top: 10px;
+      right: 100px;
+      width: 100px;
+      height: 100px;
+      z-index: 1000;
+    }
+    /* El <text> del SVG no define fill (negro por defecto) y sobre fondo oscuro no se veía */
+    .bg-logo svg text { fill: #fff; }
+
+
+    /* ═══════════ Añadidos para esta presentación ═══════════ */
+    .muted { color: #9aa7ad; }
+
+    /* Portada */
+    .reveal h1.titulo { font-size: 1.9em; margin: 0.35em 0 0.3em; }
+
+    /* Columnas y paneles con filo de color (el color indica quién es quién) */
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; text-align: left; align-items: start; }
+    .cols > * { min-width: 0; }
+    .panel { border-left: 4px solid #13DAEC; padding: 2px 0 2px 22px; }
+    .panel h3 { font-size: 0.95em; margin: 0 0 10px; }
+    .panel p { margin: 8px 0; }
+    .panel ul { margin: 0; display: block; }
+    .panel.nginx { border-color: #10B981; }   /* mismos colores que en los diagramas */
+    .panel.fpm   { border-color: #8B5CF6; }
+    .panel.client{ border-color: #3B82F6; }
+
+    /* Diagramas SVG del repositorio (llevan su propio fondo claro) */
+    .reveal img.flow { display: block; width: 880px; max-width: 100%; height: auto; margin: 6px auto 14px; }
+
+    /* Idea clave */
+    .statement { font-size: 1.3em; line-height: 1.3; text-align: left; border-left: 6px solid #13DAEC; padding: 6px 0 6px 30px; margin: 0 30px; }
+
+    /* Código */
+    .reveal :not(pre) > code { background: rgba(255,255,255,0.09); border-radius: 4px; padding: 0 0.2em; }
+    .reveal code.nw { white-space: nowrap; }          /* símbolos cortos (?>) que no deben partirse entre líneas */
+    .reveal pre { width: 100%; }
+    .reveal pre.mediano  { font-size: 0.62em; }
+    .reveal pre.compacto { font-size: 0.5em; }        /* líneas de ~70 caracteres */
+    .reveal pre.ancho    { font-size: 0.45em; }       /* línea de 75 caracteres + numeración */
+    .label { font-size: 0.6em; margin: 14px 0 6px; text-align: left; }
+
+    /* Teclas */
+    .reveal kbd {
+      font-family: var(--r-code-font); font-size: 0.8em;
+      background: #2b2b2b; border: 1px solid #555; border-bottom-width: 3px;
+      border-radius: 6px; padding: 0 0.4em;
+    }
+
+    /* Listas: ancho acotado para que el texto no llegue hasta el logo */
+    .reveal ul, .reveal ol.pasos { max-width: 860px; }
+    .reveal ol.pasos { margin: 0; display: block; text-align: left; padding-left: 1.3em; }
+    .reveal ol.pasos li { margin: 14px 0; }
+    .reveal ol.pasos.compacta { font-size: 0.88em; }
+    .cols.una { grid-template-columns: 1fr; gap: 14px; }
+
+    /* ── Reutilizado de 2.2: tabla y ventana de navegador ── */
+    .reveal pre { width: 92%; }                       /* un poco más estrecho: en ventanas 16:9 pequeñas el logo se mete en el margen */
+    .cols pre { width: 100%; }                        /* dentro de una columna, a todo el ancho de la columna */
+    .reveal pre.medio { font-size: 0.56em; }          /* código de ~55-60 caracteres por línea */
+
+    /* El párrafo que sigue al título no llega hasta la zona del logo */
+    .reveal section > h2 + p { max-width: 800px; margin-left: auto; margin-right: auto; }
+
+    /* Tabla comparativa echo / print */
+    .reveal table { margin: 0 auto; font-size: 0.72em; border-collapse: separate; border-spacing: 0; }   /* separate: las rayas de cada fila aparecen con su fragmento */
+    .reveal table th, .reveal table td { padding: 0.5em 0.9em; border-bottom: 1px solid rgba(255,255,255,0.22); vertical-align: top; }
+    .reveal table thead th { color: #13DAEC; font-size: 1.1em; border-bottom: 2px solid #13DAEC; }
+    .reveal table tbody th { color: #9aa7ad; white-space: nowrap; }
+
+    /* Ventana de navegador: mismo lenguaje visual que los diagramas del REA (panel claro con tres puntos) */
+    .browser { background: #F8FAFC; color: #1f2937; border-radius: 14px; padding: 14px 26px 20px; margin: 10px auto 18px; max-width: 860px; text-align: left; }
+    .browser .bar { display: flex; gap: 7px; margin-bottom: 10px; }
+    .browser .bar i { display: block; width: 12px; height: 12px; border-radius: 50%; }
+    .browser .bar i:nth-child(1) { background: #EF4444; }
+    .browser .bar i:nth-child(2) { background: #F59E0B; }
+    .browser .bar i:nth-child(3) { background: #10B981; }
+    .browser p { margin: 0; color: #1f2937; font-size: 0.85em; }
+
+    /* ── Solo en 2.5: lista y título dentro de la ventana de navegador ── */
+    .browser h1 { font-size: 1em; margin: 0 0 0.4em; color: #1f2937; text-transform: none; }
+    .browser ul { list-style: disc; margin: 0 0 0 1.2em; display: block; }
+    .browser li { margin: 4px 0; font-size: 0.85em; }
+    .browser a { color: #2563EB; }
+
+    /* ═══════════ Añadidos para esta presentación ═══════════ */
+    /* Tablas comparativas cortas: celdas en una sola línea */
+    .reveal table.sin-salto td { white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+    <div class="bg-logo">
+      <svg
+         version="1.1"
+         id="svg18"
+         width="200"
+         height="200"
+         viewBox="0 0 200 200"
+         sodipodi:docname="c3_logo"
+         inkscape:version="1.2.2 (732a01da63, 2022-12-09, custom)"
+         xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+         xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+         xmlns="http://www.w3.org/2000/svg"
+         xmlns:svg="http://www.w3.org/2000/svg">
+        <defs
+           id="defs22" />
+        <sodipodi:namedview
+           id="namedview20"
+           pagecolor="#ffffff"
+           bordercolor="#666666"
+           borderopacity="1.0"
+           inkscape:showpageshadow="2"
+           inkscape:pageopacity="0.0"
+           inkscape:pagecheckerboard="0"
+           inkscape:deskcolor="#d1d1d1"
+           showgrid="false"
+           showguides="true"
+           inkscape:zoom="4.065"
+           inkscape:cx="114.88315"
+           inkscape:cy="100"
+           inkscape:window-width="1850"
+           inkscape:window-height="1016"
+           inkscape:window-x="363"
+           inkscape:window-y="1467"
+           inkscape:window-maximized="1"
+           inkscape:current-layer="g24">
+          <sodipodi:guide
+             position="115.44994,191"
+             orientation="0,-1"
+             id="guide1222"
+             inkscape:locked="false" />
+          <sodipodi:guide
+             position="23,159.16359"
+             orientation="1,0"
+             id="guide1243"
+             inkscape:locked="false" />
+          <sodipodi:guide
+             position="117.02658,36.55078"
+             orientation="0,-1"
+             id="guide1245"
+             inkscape:locked="false" />
+        </sodipodi:namedview>
+        <g
+           inkscape:groupmode="layer"
+           inkscape:label="Image"
+           id="g24">
+          <rect
+             style="opacity:1;fill:#000000;fill-opacity:0.99702;stroke:none;stroke-width:1;stroke-dasharray:none"
+             id="rect1299"
+             width="155"
+             height="155"
+             x="23"
+             y="9" />
+          <path
+             style="fill:none"
+             d="M 23.666667,163.33333 23,162.66667 V 85.833333 9 h 46.224972 46.224968 l -7.45639,7.506491 -7.45639,7.50649 15.46932,15.49351 L 131.4758,55 116,70.5 100.5242,86 116,101.5 131.4758,117 116.2379,132.26173 101,147.52346 v 0.96475 0.96476 l 7.22497,7.27351 L 115.44994,164 H 69.891639 24.333333 Z"
+             id="path345" />
+          <g
+             id="g1241"
+             style="mix-blend-mode:normal;fill:#ffffff;fill-opacity:1;stroke:none;opacity:1"
+             transform="translate(-0.14725,0.06445)">
+            <path
+               id="rect557"
+               style="opacity:0.4;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.31377"
+               d="m 88.718423,-32.506196 -0.0014,65.687734 H 154.40616 V 10.554121 h -43.0617 l 0.001,-43.060317 z"
+               transform="rotate(45)" />
+            <path
+               id="path1118"
+               style="opacity:0.4;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.31377"
+               d="m 117.17383,9.5917969 -16,16.0000001 30.44922,30.447265 -14.44922,14.449219 -16,16 16,15.999999 14.44922,14.44727 -30.44922,30.44922 16,16 46.44922,-46.44922 -30.44922,-30.447269 30.44922,-30.449219 z" />
+          </g>
+          <text
+             xml:space="preserve"
+             style="font-size:22.2045px;line-height:1.25;font-family:sans-serif;stroke-width:0.925188"
+             x="25.699196"
+             y="168.92"
+             id="text1355"
+             transform="scale(0.87462907,1.1433418)"><tspan
+               sodipodi:role="line"
+               id="tspan1353"
+               x="25.699196"
+               y="168.92"
+               style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:24.6717px;font-family:'URW Gothic';-inkscape-font-specification:'URW Gothic, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;stroke-width:0.925188">CIFP CARLOS III</tspan></text>
+        </g>
+      </svg>
+    </div>
+
+  <div class="reveal">
+    <div class="slides">
+      <!-- 1 · Portada -->
+      <section>
+        <p class="small-text muted">Desarrollo Web en Entorno Servidor · Bloque 6 · RA6</p>
+        <h1 class="titulo">6.4. Guardar, de forma consistente</h1>
+        <p class="muted">Altas, cambios y bajas; transacciones y bloqueos</p>
+        <p class="small-text muted">El formulario de 5.6 por fin guarda… y la base de datos sigue siendo coherente</p>
+        <aside class="notes">
+          Último apartado del bloque: las altas, cambios y bajas guardan; varias operaciones se hacen todas o ninguna; y dos peticiones que compiten se ordenan.
+          Tecla S: vista del ponente. Tecla O: vista general.
+        </aside>
+      </section>
+
+      <!-- 2 · Por fin, guardar -->
+      <section>
+        <h2>Por fin, guardar</h2>
+        <ol class="pasos">
+          <li class="fragment">El alta, la edición y la baja <strong>modifican</strong> la base de datos, y la validación la <strong>consulta</strong>.</li>
+          <li class="fragment">Lo que toca varias filas se hace <strong>todo o nada</strong>: transacciones.</li>
+          <li class="fragment">Dos peticiones que compiten por la misma fila se <strong>ordenan</strong>: bloqueos.</li>
+          <li class="fragment">Y se comprueba con tests sobre la base de datos.</li>
+        </ol>
+      </section>
+
+      <!-- 3 · Altas, cambios y bajas -->
+      <section>
+        <h2>Altas, cambios y bajas</h2>
+        <table style="font-size:0.64em">
+          <thead>
+            <tr><th></th><th>Con un modelo</th><th>SQL</th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><th>Alta</th><td><code>Proyecto::create([...])</code>, o <code>new</code> y <code>save()</code></td><td><code>INSERT</code></td></tr>
+            <tr class="fragment"><th>Cambio</th><td><code>$proyecto-&gt;update([...])</code>, o propiedades y <code>save()</code></td><td><code>UPDATE</code></td></tr>
+            <tr class="fragment"><th>Baja</th><td><code>$proyecto-&gt;delete()</code></td><td><code>DELETE</code></td></tr>
+            <tr class="fragment"><th>Varias filas</th><td><code>Proyecto::where(…)-&gt;update([...])</code> o <code>-&gt;delete()</code></td><td>Con <code>WHERE</code></td></tr>
+          </tbody>
+        </table>
+        <p class="small-text muted fragment"><code>create()</code> y <code>update()</code>: solo las columnas de <code>$fillable</code>. <code>save()</code> decide si es <code>INSERT</code> o <code>UPDATE</code>.</p>
+      </section>
+
+      <!-- 4 · datos() y store -->
+      <section>
+        <h2>El alta</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1-9|11-16">
+private function datos(ProyectoRequest $request): array
+{
+    return [
+        'docente_id' =&gt; $request-&gt;integer('docente_id'),
+        'nombre' =&gt; $request-&gt;input('nombre'),
+        'dominio' =&gt; $request-&gt;input('dominio'),
+        'metadatos' =&gt; $request-&gt;safe()-&gt;only(['fecha_inicio', 'fecha_fin', 'calificacion']),
+    ];
+}
+
+public function store(ProyectoRequest $request): RedirectResponse
+{
+    $proyecto = Proyecto::create($this-&gt;datos($request));
+
+    return redirect()-&gt;route('proyectos.index')-&gt;with('mensaje', "Proyecto «{$proyecto-&gt;nombre}» creado.");
+}
+        </code></pre>
+        <p class="small-text muted fragment">La edición, igual, con <code>update()</code> sobre el proyecto de <code>findOrFail()</code>.</p>
+      </section>
+
+      <!-- 5 · La baja -->
+      <section>
+        <h2>La baja</h2>
+        <pre class="compacto"><code class="language-php" data-trim>
+// routes/proyectos.php, dentro del grupo con auth
+Route::delete('{id}', 'destroy')-&gt;whereNumber('id')-&gt;name('destroy');
+        </code></pre>
+        <pre class="compacto fragment"><code class="language-php" data-trim>
+public function destroy(int $id): RedirectResponse
+{
+    $proyecto = Proyecto::findOrFail($id);
+    $proyecto-&gt;delete();
+
+    return redirect()-&gt;route('proyectos.index')-&gt;with('mensaje', "Proyecto «{$proyecto-&gt;nombre}» eliminado.");
+}
+        </code></pre>
+      </section>
+
+      <!-- 6 · El botón -->
+      <section>
+        <h2>El botón de borrar</h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|4-5">
+&lt;form method="POST" action="{{ route('proyectos.destroy', $proyecto-&gt;id) }}"
+      onsubmit="return confirm('¿Borrar el proyecto?')"&gt;
+    @csrf
+    @method('DELETE')
+    &lt;button type="submit"&gt;Borrar proyecto&lt;/button&gt;
+&lt;/form&gt;
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment">Los navegadores solo envían <code>GET</code> y <code>POST</code>: <code>@method('DELETE')</code>, como el <code>PUT</code> de 5.6.</li>
+          <li class="fragment">Sus participaciones se borran solas: <code>cascadeOnDelete()</code> en <code>proyecto_user</code> (6.3).</li>
+        </ul>
+      </section>
+
+      <!-- 7 · unique y exists -->
+      <section>
+        <h2>La validación consulta la base de datos</h2>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>unique:tabla,columna</th><td>El valor <strong>no</strong> está ya: el dominio de un proyecto nuevo</td></tr>
+            <tr class="fragment"><th>exists:tabla,columna</th><td>El valor <strong>sí</strong> está: que el docente sea un usuario</td></tr>
+          </tbody>
+        </table>
+        <p class="small-text fragment">El índice único de 6.1 ya impedía repetir… con un error 500. La regla responde antes, con un mensaje junto al campo.</p>
+      </section>
+
+      <!-- 8 · ProyectoRequest -->
+      <section>
+        <h2><code>ProyectoRequest</code></h2>
+        <pre class="ancho"><code class="language-php" data-trim data-line-numbers="2|4|8-9">
+return [
+    'docente_id' =&gt; ['required', 'integer', 'exists:users,id'],
+    'nombre' =&gt; ['required', 'string', 'max:100'],
+    'dominio' =&gt; ['required', 'alpha_dash', 'max:60', Rule::unique('proyectos', 'dominio')-&gt;ignore($this-&gt;route('id'))],
+    'fecha_inicio' =&gt; ['required', 'date'],
+    'fecha_fin' =&gt; ['nullable', 'date', 'after_or_equal:fecha_inicio'],
+    'calificacion' =&gt; ['nullable', 'numeric', 'between:0,10'],
+    'participantes' =&gt; ['nullable', 'array'],
+    'participantes.*' =&gt; ['integer', 'exists:users,id'],
+];
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment"><code>ignore()</code>: al editar, el propio dominio no cuenta como repetido.</li>
+          <li class="fragment"><code>participantes.*</code>: la regla, para cada elemento del array.</li>
+        </ul>
+      </section>
+
+      <!-- 9 · Listas -->
+      <section>
+        <h2>Listas, no números</h2>
+        <pre class="ancho"><code class="language-php" data-trim data-line-numbers="2|3">
+&lt;select name="docente_id" id="docente_id"&gt;
+    @foreach ($usuarios as $usuario)
+        &lt;option value="{{ $usuario-&gt;id }}" @selected(old('docente_id', $proyecto-&gt;docente_id ?? null) == $usuario-&gt;id)&gt;
+            {{ $usuario-&gt;name }}
+        &lt;/option&gt;
+    @endforeach
+&lt;/select&gt;
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment"><code>@selected()</code>: la opción elegida antes del error (<code>old()</code>) o la que tiene el proyecto.</li>
+          <li class="fragment">Los participantes, con casillas <code>name="participantes[]"</code>: llegan como un array.</li>
+        </ul>
+      </section>
+
+      <!-- 10 · Transacciones: el problema -->
+      <section>
+        <h2>Dos operaciones</h2>
+        <p class="small-text">Guardar un proyecto con sus participantes:</p>
+        <ol class="pasos">
+          <li class="fragment">El <code>INSERT</code> en <code>proyectos</code>.</li>
+          <li class="fragment">Los <code>INSERT</code> en <code>proyecto_user</code>.</li>
+        </ol>
+        <div class="statement fragment">Si la segunda falla, queda un proyecto sin participantes: la base de datos está <strong>inconsistente</strong>.</div>
+      </section>
+
+      <!-- 11 · ACID -->
+      <section>
+        <h2>Transacciones: ACID</h2>
+        <p class="small-text">Varias operaciones, una sola unidad: o todas, o ninguna.</p>
+        <table>
+          <tbody>
+            <tr class="fragment"><th>Atomicidad</th><td>Entera o nada</td></tr>
+            <tr class="fragment"><th>Consistencia</th><td>De un estado válido a otro: claves ajenas, índices únicos…</td></tr>
+            <tr class="fragment"><th>Aislamiento</th><td>Las demás no ven los cambios a medias</td></tr>
+            <tr class="fragment"><th>Durabilidad</th><td>Lo confirmado sobrevive a un fallo</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 12 · DB::transaction -->
+      <section>
+        <h2><code>DB::transaction()</code></h2>
+        <pre class="compacto"><code class="language-php" data-trim data-line-numbers="1|2-3|5|6">
+$proyecto = DB::transaction(function () use ($request) {
+    $proyecto = Proyecto::create($this-&gt;datos($request));
+    $proyecto-&gt;participantes()-&gt;sync($request-&gt;input('participantes', []));
+
+    return $proyecto;
+});
+        </code></pre>
+        <ul class="small-text">
+          <li class="fragment">Si la función termina: <code>COMMIT</code>. Si lanza una excepción: <code>ROLLBACK</code>, y la vuelve a lanzar.</li>
+          <li class="fragment">Devuelve lo que devuelva la función.</li>
+          <li class="fragment">A mano, <code>beginTransaction()</code>, <code>commit()</code> y <code>rollBack()</code>… y es fácil olvidar el <code>rollBack()</code>.</li>
+        </ul>
+      </section>
+
+      <!-- 13 · Condición de carrera -->
+      <section>
+        <h2>Peticiones que compiten</h2>
+        <p class="small-text">Un proyecto admite <strong>cuatro</strong> participantes, y un alumno se une con un botón:</p>
+        <pre class="compacto"><code class="language-php" data-trim>
+$proyecto = Proyecto::findOrFail($id);
+
+if ($proyecto-&gt;participantes()-&gt;count() &gt;= 4) {
+    // no quedan plazas
+}
+
+$proyecto-&gt;participantes()-&gt;attach($request-&gt;user()-&gt;id);
+        </code></pre>
+        <p class="small-text fragment">Con un usuario, funciona. ¿Y con dos a la vez, cuando hay tres?</p>
+      </section>
+
+      <!-- 14 · La última plaza (SVG animado: un paso por fragmento) -->
+      <section>
+        <style>
+          .reveal svg.anim { display: block; margin: 0 auto; width: 100%; height: auto; }
+          .reveal svg.anim text { font-family: var(--r-main-font); }
+          .reveal svg.anim .mono { font-family: var(--r-code-font); }
+          .reveal ol.leyenda { columns: 2; column-gap: 40px; font-size: 0.5em; max-width: 920px; margin: 8px auto 0; padding-left: 1.4em; text-align: left; }
+          .reveal ol.leyenda li { margin: 2px 0; break-inside: avoid; }
+          @media (prefers-reduced-motion: reduce) { .reveal svg .punto { display: none; } }
+        </style>
+        <h2>La última plaza</h2>
+        <svg class="anim" viewBox="0 0 960 370" role="img" aria-label="Dos peticiones simultáneas, de Laura y de Pablo, quieren participar en el proyecto 1, que tiene tres participantes y admite cuatro. Sin bloqueo, las dos cuentan tres, las dos se añaden y quedan cinco. Con lockForUpdate dentro de una transacción, Laura bloquea la fila del proyecto, cuenta tres y se añade; Pablo espera; cuando Laura confirma, Pablo cuenta cuatro y se le responde que no quedan plazas">
+          <defs>
+            <marker id="m64-fl-azul" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#2563EB"/></marker>
+            <marker id="m64-fl-morado" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#7C3AED"/></marker>
+            <marker id="m64-fl-gris" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#4B5563"/></marker>
+          </defs>
+          <rect x="0" y="0" width="960" height="370" rx="14" fill="#F8FAFC"/>
+
+          <!-- Los tres participantes del diagrama -->
+          <rect x="60" y="18" width="180" height="38" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+          <text x="150" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">Petición de Laura</text>
+          <rect x="370" y="18" width="220" height="38" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+          <text x="480" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#B45309">Proyecto 1 · 3 de 4 plazas</text>
+          <rect x="720" y="18" width="180" height="38" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+          <text x="810" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Petición de Pablo</text>
+          <path d="M150 56 L 150 360 M480 56 L 480 360 M810 56 L 810 360" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 5"/>
+
+          <!-- 1 · Sin bloqueo: las dos cuentan 3 -->
+          <g class="fragment" data-fragment-index="1">
+            <rect x="420" y="66" width="120" height="22" rx="11" fill="#FEE2E2" stroke="#DC2626"/>
+            <text x="480" y="81" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">sin bloqueo</text>
+            <path d="M150 115 L 476 115" stroke="#2563EB" stroke-width="3" marker-end="url(#m64-fl-azul)"/>
+            <text x="300" y="107" text-anchor="middle" font-size="12" class="mono" fill="#1E40AF">count() → 3</text>
+            <path d="M810 135 L 484 135" stroke="#7C3AED" stroke-width="3" marker-end="url(#m64-fl-morado)"/>
+            <text x="650" y="127" text-anchor="middle" font-size="12" class="mono" fill="#5B21B6">count() → 3</text>
+            <circle cx="30" cy="115" r="12" fill="#DC2626"/><text x="30" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">1</text>
+          </g>
+
+          <!-- 2 · Las dos se añaden: cinco -->
+          <g class="fragment" data-fragment-index="2">
+            <path d="M150 185 L 476 185" stroke="#2563EB" stroke-width="3" marker-end="url(#m64-fl-azul)"/>
+            <text x="300" y="177" text-anchor="middle" font-size="12" class="mono" fill="#1E40AF">attach(Laura)</text>
+            <path d="M810 205 L 484 205" stroke="#7C3AED" stroke-width="3" marker-end="url(#m64-fl-morado)"/>
+            <text x="650" y="197" text-anchor="middle" font-size="12" class="mono" fill="#5B21B6">attach(Pablo)</text>
+            <rect x="395" y="235" width="170" height="40" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+            <text x="480" y="261" text-anchor="middle" font-size="15" font-weight="700" fill="#991B1B">5 participantes ✗</text>
+            <circle cx="30" cy="185" r="12" fill="#DC2626"/><text x="30" y="190" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">2</text>
+          </g>
+
+          <!-- 3 · Con lockForUpdate: Laura bloquea la fila; Pablo espera -->
+          <g class="fragment" data-fragment-index="3">
+            <rect x="0" y="60" width="960" height="310" fill="#F8FAFC"/>
+            <path d="M150 60 L 150 360 M480 60 L 480 360 M810 60 L 810 360" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 5"/>
+            <rect x="400" y="66" width="160" height="22" rx="11" fill="#D1FAE5" stroke="#059669"/>
+            <text x="480" y="81" text-anchor="middle" font-size="12" class="mono" font-weight="700" fill="#065F46">lockForUpdate()</text>
+            <path d="M150 115 L 476 115" stroke="#2563EB" stroke-width="3" marker-end="url(#m64-fl-azul)"/>
+            <text x="300" y="107" text-anchor="middle" font-size="11" class="mono" fill="#1E40AF">SELECT … FOR UPDATE · 3</text>
+            <rect x="420" y="124" width="120" height="24" rx="6" fill="#FEF3C7" stroke="#D97706"/>
+            <text x="480" y="141" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">fila bloqueada</text>
+            <path d="M810 160 L 484 160" stroke="#7C3AED" stroke-width="3" marker-end="url(#m64-fl-morado)"/>
+            <text x="650" y="152" text-anchor="middle" font-size="11" class="mono" fill="#5B21B6">SELECT … FOR UPDATE</text>
+            <path d="M810 175 L 810 245" stroke="#7C3AED" stroke-width="6" stroke-dasharray="3 5"/>
+            <text x="822" y="215" font-size="13" font-style="italic" fill="#5B21B6">espera…</text>
+            <circle cx="30" cy="115" r="12" fill="#059669"/><text x="30" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">3</text>
+          </g>
+
+          <!-- 4 · Laura se añade y confirma; Pablo cuenta 4: no quedan plazas -->
+          <g class="fragment" data-fragment-index="4">
+            <path d="M150 200 L 476 200" stroke="#2563EB" stroke-width="3" marker-end="url(#m64-fl-azul)"/>
+            <text x="300" y="192" text-anchor="middle" font-size="12" class="mono" fill="#1E40AF">attach(Laura) · COMMIT</text>
+            <path d="M484 265 L 806 265" stroke="#4B5563" stroke-width="3" marker-end="url(#m64-fl-gris)"/>
+            <text x="650" y="257" text-anchor="middle" font-size="12" class="mono" fill="#374151">4 → no quedan plazas</text>
+            <rect x="395" y="300" width="170" height="40" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="2"/>
+            <text x="480" y="326" text-anchor="middle" font-size="15" font-weight="700" fill="#065F46">4 participantes ✓</text>
+            <circle cx="30" cy="200" r="12" fill="#059669"/><text x="30" y="205" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">4</text>
+          </g>
+
+          <!-- Animación del paso actual -->
+          <g class="fragment fade-in-then-out punto" data-fragment-index="1"><circle r="7" fill="#1D4ED8"><animateMotion dur="2s" repeatCount="indefinite" path="M150 115 L 478 115 M810 135 L 482 135"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="2"><circle r="7" fill="#6D28D9"><animateMotion dur="2s" repeatCount="indefinite" path="M150 185 L 478 185 M810 205 L 482 205"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="3"><circle r="7" fill="#6D28D9"><animateMotion dur="2s" repeatCount="indefinite" path="M810 160 L 486 160"/></circle></g>
+          <g class="fragment fade-in-then-out punto" data-fragment-index="4"><circle r="7" fill="#374151"><animateMotion dur="2s" repeatCount="indefinite" path="M484 265 L 808 265"/></circle></g>
+        </svg>
+        <ol class="leyenda">
+          <li class="fragment" data-fragment-index="1">Sin bloqueo: Laura y Pablo cuentan a la vez, y los dos ven tres participantes</li>
+          <li class="fragment" data-fragment-index="2">Los dos se añaden: cinco participantes en un proyecto que admite cuatro</li>
+          <li class="fragment" data-fragment-index="3">Con <code>lockForUpdate()</code>, en una transacción: Laura bloquea la fila, y Pablo espera</li>
+          <li class="fragment" data-fragment-index="4">Laura se añade y confirma; Pablo cuenta cuatro y recibe el aviso</li>
+        </ol>
+        <aside class="notes">
+          Es una condición de carrera: el resultado depende de cómo se intercalen las dos peticiones. Cada una, por separado, es correcta.
+          La transacción sola no basta: hace falta que la segunda espere antes de contar.
+          En SQLite no se ve: bloquea la base de datos entera al escribir. En MariaDB, con dos terminales de tinker (ejercicio 5).
+        </aside>
+      </section>
+
+      <!-- 15 · participar -->
+      <section>
+        <h2>Un bloqueo pesimista</h2>
+        <pre class="ancho"><code class="language-php" data-trim data-line-numbers="3|4|6-8|10">
+public function participar(Request $request, int $id): RedirectResponse
+{
+    return DB::transaction(function () use ($request, $id) {
+        $proyecto = Proyecto::lockForUpdate()-&gt;findOrFail($id);
+
+        if ($proyecto-&gt;participantes()-&gt;count() &gt;= 4) {
+            return back()-&gt;withErrors(['participantes' =&gt; 'Este proyecto ya tiene cuatro participantes.']);
+        }
+
+        $proyecto-&gt;participantes()-&gt;syncWithoutDetaching([$request-&gt;user()-&gt;id]);
+
+        return redirect()-&gt;route('proyectos.show', $proyecto-&gt;id)-&gt;with('mensaje', 'Ya participas en el proyecto.');
+    });
+}
+        </code></pre>
+        <p class="small-text muted fragment">El bloqueo dura hasta el final de la transacción: por eso va dentro de <code>DB::transaction()</code>.</p>
+      </section>
+
+      <!-- 16 · Tipos de bloqueo -->
+      <section>
+        <h2>Dos bloqueos</h2>
+        <table style="font-size:0.64em">
+          <thead>
+            <tr><th></th><th>SQL en <em>MariaDB</em></th><th>Las demás transacciones…</th></tr>
+          </thead>
+          <tbody>
+            <tr class="fragment"><th>lockForUpdate()</th><td><code>SELECT … FOR UPDATE</code></td><td>…no la leen con bloqueo ni la modifican</td></tr>
+            <tr class="fragment"><th>sharedLock()</th><td><code>SELECT … LOCK IN SHARE MODE</code></td><td>…la leen, pero no la modifican</td></tr>
+          </tbody>
+        </table>
+        <ul class="small-text">
+          <li class="fragment">Exclusivo: para leer lo que se va a modificar. Compartido: para leer lo que no debe cambiar mientras se usa.</li>
+          <li class="fragment">El <code>LOCK_EX</code> del fichero JSON de 5.8 era la misma idea, con un fichero entero.</li>
+        </ul>
+      </section>
+
+      <!-- 17 · Optimista y SQLite -->
+      <section>
+        <h2>Otras formas, y una advertencia</h2>
+        <ul class="small-text">
+          <li class="fragment"><strong>Bloqueo optimista:</strong> no se bloquea; una columna <code>version</code>, y el <code>UPDATE</code> solo se aplica si no ha cambiado. Para conflictos raros.</li>
+          <li class="fragment"><strong>En <em>SQLite</em>, los bloqueos no hacen nada:</strong> bloquea la base de datos entera al escribir.</li>
+          <li class="fragment">Los tests no pueden comprobar la espera: se prueba en <em>MariaDB</em>, con dos terminales.</li>
+        </ul>
+      </section>
+
+      <!-- 18 · El registro -->
+      <section>
+        <h2>El registro, con nombre y apellidos</h2>
+        <ol class="pasos compacta">
+          <li class="fragment"><code>User</code>: <code>nombre</code> y <code>apellidos</code> en <code>$fillable</code>.</li>
+          <li class="fragment"><code>RegisteredUserController::store()</code>: sus reglas y los dos campos en <code>User::create()</code>.</li>
+          <li class="fragment"><code>auth/register.blade.php</code>: los dos campos, con los componentes de <em>Breeze</em>.</li>
+        </ol>
+        <pre class="compacto fragment"><code class="language-php" data-trim>
+'nombre' =&gt; ['required', 'string', 'max:50'],
+'apellidos' =&gt; ['required', 'string', 'max:100'],
+        </code></pre>
+      </section>
+
+      <!-- 19 · Probar con la base de datos -->
+      <section>
+        <h2>Tests con datos</h2>
+        <table style="font-size:0.64em">
+          <tbody>
+            <tr class="fragment"><th>use RefreshDatabase;</th><td>Tablas recién creadas, y cada test en una transacción que se deshace</td></tr>
+            <tr class="fragment"><th>$this-&gt;seed()</th><td>Los datos de <code>DatabaseSeeder</code></td></tr>
+            <tr class="fragment"><th>User::factory()-&gt;create()</th><td>Un usuario más, para un caso concreto</td></tr>
+            <tr class="fragment"><th>actingAs($usuario)</th><td>La petición, con sesión</td></tr>
+            <tr class="fragment"><th>assertDatabaseHas() / Missing()</th><td>Hay, o no hay, esa fila</td></tr>
+            <tr class="fragment"><th>assertDatabaseCount()</th><td>Cuántas filas</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 20 · Un test y la documentación -->
+      <section>
+        <h2>Un test, y la documentación</h2>
+        <pre class="compacto"><code class="language-php" data-trim>
+$this-&gt;actingAs(User::find(1))
+    -&gt;delete('/proyectos/1')
+    -&gt;assertRedirect(route('proyectos.index'));
+
+$this-&gt;assertDatabaseMissing('proyectos', ['id' =&gt; 1]);
+$this-&gt;assertDatabaseMissing('proyecto_user', ['proyecto_id' =&gt; 1]);
+        </code></pre>
+        <p class="small-text fragment"><strong>Documentación:</strong> las migraciones, en <em>git</em>; <code>model:show</code>, modelo a modelo; y los tipos de retorno de las relaciones.</p>
+      </section>
+
+      <!-- 21 · Entorno -->
+      <section>
+        <h2>El entorno</h2>
+        <p class="small-text"><strong>Curso 2026/27:</strong> los ejercicios, en el <em>issue</em> de 6.4 del <em>ePortfolio</em>. En <em>marcapersonalfp</em>, la solución del docente… y el ejercicio 5, el de los bloqueos, en tu <em>MariaDB</em>.</p>
+        <p class="small-text">Rama nueva, en la VM:</p>
+        <pre class="compacto"><code class="language-bash" data-trim>
+git switch main
+git pull upstream main
+git switch -c RA6_4
+        </code></pre>
+      </section>
+
+      <!-- 22 · Ejercicios 1-3 -->
+      <section>
+        <h2>Ejercicios (1/2)</h2>
+        <ol class="pasos compacta">
+          <li><strong>El alta y la edición</strong> guardan el proyecto y sus participantes en una transacción; <code>unique</code> y <code>exists</code>; el docente en una lista y los participantes con casillas.</li>
+          <li><strong>La baja:</strong> ruta, acción y botón, con sesión y confirmación.</li>
+          <li><strong>Participar:</strong> ruta, acción con el bloqueo y botón. ¿Recibe el aviso el quinto?</li>
+        </ol>
+      </section>
+
+      <!-- 23 · Ejercicios 4-6 -->
+      <section>
+        <h2>Ejercicios (2/2)</h2>
+        <ol class="pasos compacta" start="4">
+          <li><strong>El registro</strong> pide y guarda el nombre y los apellidos.</li>
+          <li><strong>Dos terminales de <code>tinker</code>:</strong> <code>DB::beginTransaction()</code> y <code>lockForUpdate()</code> en uno; el mismo <code>lockForUpdate()</code> en el otro… y <code>DB::commit()</code>. Después, con <code>sharedLock()</code>.</li>
+          <li><strong>Investiga.</strong> Una excepción dentro y fuera de la transacción; el dominio sin <code>ignore()</code>; <code>innodb_lock_wait_timeout</code>.</li>
+        </ol>
+      </section>
+
+      <!-- 24 · Puente -->
+      <section>
+        <h2>Puente</h2>
+        <div class="cols">
+          <div class="panel">
+            <h3>En <em>v0</em></h3>
+            <p class="small-text">Guardar era añadir un elemento a un array de la sesión (4.4). Con datos compartidos, nada habría impedido que un usuario pisara al otro.</p>
+          </div>
+          <div class="panel fpm fragment">
+            <h3>En <em>Laravel</em></h3>
+            <p class="small-text">La validación consulta lo que existe; las transacciones, todo o nada; los bloqueos ordenan a quien compite por la misma fila.</p>
+          </div>
+        </div>
+        <p class="small-text muted fragment" style="margin-top:0.8em">Esto que haríamos a mano, el framework lo automatiza así.</p>
+      </section>
+
+      <!-- 25 · Autocorrección -->
+      <section>
+        <h2>Comprueba tu solución (opcional)</h2>
+        <pre class="compacto"><code class="language-bash" data-trim>
+php artisan test --filter=RA6_4_TransaccionesTest
+        </code></pre>
+        <p class="small-text">Cubre los ejercicios <strong>1 a 4</strong>. Si todo está bien: <code class="nw">Tests: 11 passed (39 assertions)</code></p>
+        <p class="small-text fragment">Y el bloque entero, los cuatro apartados:</p>
+        <pre class="compacto fragment"><code class="language-bash" data-trim>
+php artisan test --filter=RA6_
+        </code></pre>
+        <p class="small-text fragment">Si todo está bien: <code class="nw">Tests: 36 passed (123 assertions)</code></p>
+      </section>
+
+      <!-- 26 · Siguiente -->
+      <section>
+        <p class="small-text muted">Siguiente</p>
+        <h2>Bloque 7: servicios web reutilizables</h2>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/notes.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      slideNumber: 'c/t',
+      transition: 'slide',
+      // Al exportar a PDF (añadir ?print-pdf a la URL): una página por diapositiva, con todos los fragmentos visibles
+      pdfSeparateFragments: false,
+      plugins: [ RevealHighlight, RevealNotes ]
+    });
+  </script>
+</body>
+</html>

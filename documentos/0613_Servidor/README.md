@@ -86,7 +86,7 @@ Los datos de _marcapersonalFP_ salen de los arrays y pasan a una base de datos _
 1. [Conexión a la base de datos, _migraciones_ y _Schema Builder_](./RA6_1_migraciones.md)
 2. [Modelos _Eloquent_, _seeders_ y consultas](./RA6_2_eloquent.md)
 3. [Relaciones](./RA6_3_relaciones.md)
-4. 🔁 Altas, cambios y bajas; transacciones y **bloqueos**; pruebas: [Constructor de consultas (Query Builder)](./046_queryBuilder.md) · [Insertar y actualizar con relaciones](./084_DML_Relaciones.md) · [Ejercicios de relaciones](./085_ejerciciosRelaciones.md) · Ejercicios: [FamiliaProfesional](./0471_BDFamiliaProfesional.md) · [Currículos](./0472_BDCurriculo.md) · [Reconocimientos](./0473_BDReconocimiento.md) · [Actividades](./0474_BDActividad.md) · [Crear/modificar](./0475_crearModificarFamiliaProfesional.md) · [Ficheros](./0476_utilizarFicheros.md) (pasará al Bloque 7)
+4. [Altas, cambios y bajas; _transacciones_ y _bloqueos_](./RA6_4_transacciones.md)
 
 ## Bloque 7. Servicios web reutilizables (RA7)
 
@@ -104,7 +104,7 @@ Los datos de _marcapersonalFP_ salen de los arrays y pasan a una base de datos _
     2. [Por sesiones](./092_autenticacionSesionAPI.md)
 4. [Autorización](./10_autorizacion.md)
     1. [Gates](./101_gates.md) · [Policies](./102_policies.md) · [Roles y permisos](./103_roles.md) · [Ejercicios](./104_ejerciciosAutorizacion.md)
-5. [Manejo de ficheros en la API](./11_manejarFicheros.md)
+5. [Manejo de ficheros en la API](./11_manejarFicheros.md) · 🔁 [Utilizar ficheros](./0476_utilizarFicheros.md) (procede del antiguo bloque de bases de datos)
 6. 🆕 Documentación del servicio web (OpenAPI/Swagger)
 
 ## Bloque 8. Aplicaciones web dinámicas (RA8)
