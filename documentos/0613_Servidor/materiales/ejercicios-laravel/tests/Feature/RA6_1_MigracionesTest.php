@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Dotenv\Dotenv;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,6 +68,8 @@ class RA6_1_MigracionesTest extends TestCase
 
     public function test_se_puede_guardar_un_proyecto_con_y_sin_metadatos(): void
     {
+        // Desde 6.3, docente_id es una clave ajena: el docente tiene que existir.
+        User::factory(2)->create();
         DB::table('proyectos')->insert($this->proyecto([
             'metadatos' => json_encode(['fecha_inicio' => '2024-09-15', 'calificacion' => 8.5]),
         ]));
@@ -78,6 +81,7 @@ class RA6_1_MigracionesTest extends TestCase
 
     public function test_el_dominio_no_se_repite(): void
     {
+        User::factory(2)->create();
         DB::table('proyectos')->insert($this->proyecto());
 
         $this->expectException(QueryException::class);

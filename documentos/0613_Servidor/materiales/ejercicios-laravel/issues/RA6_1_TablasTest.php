@@ -57,6 +57,40 @@ class RA6_1_TablasTest extends TestCase
         $this->assertFalse(Schema::hasTable($tabla), "El down() de la migración debe borrar la tabla {$tabla}.");
     }
 
+    // Desde 6.3, las claves ajenas tienen restricción: las filas a las que apuntan tienen que existir.
+    // Estos métodos las crean, si su tabla existe (en 6.1, cada sub-issue puede ir antes que otro).
+
+    /** El usuario 1 y la tarea 1, a los que apuntan las evidencias. */
+    private function crearUsuarioYTarea(): void
+    {
+        DB::table('users')->insert(['name' => 'Ana López', 'email' => 'ana.lopez@eportfolio.test', 'password' => bcrypt('ana-secreta')]);
+        if (Schema::hasTable('tareas')) {
+            DB::table('tareas')->insert(['fecha_apertura' => '2026-12-01 08:00:00', 'fecha_cierre' => '2026-12-11 23:59:00']);
+        }
+    }
+
+    /** Las familias 1 y 2, a las que apuntan los ciclos. */
+    private function crearFamilias(): void
+    {
+        if (Schema::hasTable('familias_profesionales')) {
+            DB::table('familias_profesionales')->insert([
+                ['codigo' => 'IFC', 'nombre' => 'INFORMÁTICA Y COMUNICACIONES'],
+                ['codigo' => 'ADG', 'nombre' => 'ADMINISTRACIÓN Y GESTIÓN'],
+            ]);
+        }
+    }
+
+    /** El ciclo 1, al que apuntan los módulos. */
+    private function crearCiclo(): void
+    {
+        $this->crearFamilias();
+        if (Schema::hasTable('ciclos_formativos')) {
+            DB::table('ciclos_formativos')->insert([
+                'familia_profesional_id' => 1, 'codigo' => 'DAPW3', 'nombre' => 'Técnico Superior en Desarrollo de Aplicaciones Web', 'grado' => 'superior',
+            ]);
+        }
+    }
+
     /** Las variables de un fichero .env del proyecto. */
     private function variables(string $fichero): array
     {
@@ -152,6 +186,7 @@ class RA6_1_TablasTest extends TestCase
     #[Group('evidencias')]
     public function test_el_estado_de_una_evidencia_es_de_una_lista_cerrada(): void
     {
+        $this->crearUsuarioYTarea();
         $evidencia = [
             'estudiante_id' => 1,
             'tarea_id' => 1,
@@ -227,6 +262,7 @@ class RA6_1_TablasTest extends TestCase
     #[Group('ciclos-formativos')]
     public function test_el_grado_es_de_una_lista_cerrada(): void
     {
+        $this->crearFamilias();
         foreach (['basico', 'medio', 'superior'] as $posicion => $grado) {
             DB::table('ciclos_formativos')->insert([
                 'familia_profesional_id' => 1, 'codigo' => "CIC{$posicion}", 'nombre' => "Ciclo {$grado}", 'grado' => $grado,
@@ -243,6 +279,7 @@ class RA6_1_TablasTest extends TestCase
     #[Group('ciclos-formativos')]
     public function test_el_codigo_no_se_repite_dentro_de_una_familia(): void
     {
+        $this->crearFamilias();
         $ciclo = ['codigo' => 'DAPW3', 'nombre' => 'Técnico Superior en Desarrollo de Aplicaciones Web', 'grado' => 'superior'];
         DB::table('ciclos_formativos')->insert([...$ciclo, 'familia_profesional_id' => 1]);
         DB::table('ciclos_formativos')->insert([...$ciclo, 'familia_profesional_id' => 2]);
@@ -283,6 +320,7 @@ class RA6_1_TablasTest extends TestCase
     #[Group('modulos-formativos')]
     public function test_un_modulo_sin_docente_ni_curso_ni_centro(): void
     {
+        $this->crearCiclo();
         DB::table('modulos_formativos')->insert([
             'ciclo_formativo_id' => 1, 'codigo' => '0613', 'nombre' => 'Desarrollo Web en Entorno Servidor', 'horas_totales' => 150,
         ]);
