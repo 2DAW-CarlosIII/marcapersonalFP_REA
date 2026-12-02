@@ -28,11 +28,45 @@ Cómo se puntúa
 
 Uso
 ---
+    python3 desempeno_github.py LOG --estudiantes CSV --planificacion TOML [opciones]
+
     python3 desempeno_github.py export-audit-log.json \\
-        --estudiantes estudiantes.csv \\
+        --estudiantes alumnos.csv \\
         --planificacion ../planificacion/planificacion.toml \\
-        [--tests notas_detalle.csv] [--exclude profe1,profe2] \\
-        [--from 2026-11-02] [--to 2026-12-18] [--salida informe_desempeno]
+        --tests notas_detalle.csv --exclude profe1,profe2 \\
+        --from 2026-11-02 --to 2026-12-18 --escalar
+
+Opciones (entre paréntesis, el valor por defecto):
+
+  Datos de entrada
+    LOG                      exportación JSON del registro de auditoría (.json, .ndjson o .gz)
+    --estudiantes CSV        usuario_github, alumno y, opcionalmente, grupo (como alumnos.csv).
+                             Obligatoria.
+    --planificacion TOML     planificacion.toml con las tareas. Obligatoria.
+    --planificador PY        planificar_eportfolio.py (junto al .toml)
+    --tests CSV              notas de los tests de cada PR: el notas_detalle.csv de recoger_notas.py,
+                             tal cual, o un CSV con pull_request_url (o repo + numero) y nota
+                             (sobre 10, o con columna maximo)
+    --repos REGEX            repositorios de grupo; el primer paréntesis captura el número del
+                             grupo (^2DAW-CarlosIII/eportfolio_g(\\d+)$)
+
+  Qué se cuenta
+    --exclude USUARIOS       cuentas que no se tienen en cuenta (se puede repetir o separar por comas)
+    --from FECHA             primer día del periodo, AAAA-MM-DD, hora de Madrid (desde el principio del log)
+    --to FECHA               último día, incluido (hasta el final del log)
+    --pesos-eventos TOML     puntos de cada concepto, p. ej. revision = 3 (pr_creado 3, pr_integrado 3,
+                             revision 2, comentario_revision 1, merge_realizado 1, commit 1, push 0.5,
+                             solicitud_revision 0.5, pr_cerrado 0, otras 0)
+    --commits                cuenta también los commits de cada PR, consultando la API de GitHub
+    --token TOKEN            token para --commits (GITHUB_TOKEN o el de "gh auth token")
+
+  Notas y resultados
+    --peso-tests PESO        peso de los tests en la nota de cada tarea, de 0 a 1 (0.6)
+    --escalar [clase|grupo]  añade las notas escaladas: cada nota se multiplica para que la más alta
+                             sea un 10, en toda la clase (si se pone sin valor) o dentro de cada grupo
+    --salida CARPETA         carpeta de los CSV y el informe (informe_desempeno)
+    --csv-sep {;,,}          separador de los CSV: ";" con coma decimal, para Excel en español
+                             (por defecto), o "," con punto decimal
 
 Necesita Python 3.11 o posterior y matplotlib (pip install matplotlib). Usa las funciones de
 planificar_eportfolio.py, que debe estar junto a planificacion.toml (o indicarse con
@@ -513,6 +547,23 @@ def calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, peso_tests
     return filas, filas_tarea, tareas_usadas
 
 
+ESCALABLES = [('nota_actividad', 'Nota actividad'), ('nota_tests', 'Nota tests'), ('nota_final', 'Nota final')]
+
+
+def escalar(filas: list[dict], modo: str) -> None:
+    """Añade <nota>_escalada: la nota multiplicada para que quien tenga la más alta saque un 10,
+    en toda la clase o dentro de cada grupo."""
+    for campo, _ in ESCALABLES:
+        ambitos = defaultdict(list)
+        for f in filas:
+            ambitos['clase' if modo == 'clase' else f['grupo']].append(f)
+        for miembros in ambitos.values():
+            maximo = max((f[campo] for f in miembros if f[campo] is not None), default=0)
+            for f in miembros:
+                v = f[campo]
+                f[f'{campo}_escalada'] = None if v is None else (10 * v / maximo if maximo > 0 else 0.0)
+
+
 # --------------------------------------------------------------------------------------------
 # Salida: CSV
 # --------------------------------------------------------------------------------------------
@@ -573,19 +624,19 @@ def etiqueta_est(f: dict) -> str:
     return f"G{f['grupo']} · {f['alumno']}"
 
 
-def grafico_notas(plt, filas):
+def grafico_notas(plt, filas, campo='nota_final', titulo='Nota final por estudiante (color = grupo)'):
     filas = list(reversed(filas))
     fig, ax = plt.subplots(figsize=(8, 0.28 * len(filas) + 1))
     colores = [SERIES[(int(f['grupo']) - 1) % 8] if str(f['grupo']).isdigit() else TEXTO_2 for f in filas]
-    barras = ax.barh([etiqueta_est(f) for f in filas], [f['nota_final'] for f in filas],
+    barras = ax.barh([etiqueta_est(f) for f in filas], [f[campo] for f in filas],
                      color=colores, height=0.7, edgecolor='white', linewidth=1)
     for b, f in zip(barras, filas):
-        ax.text(b.get_width() + 0.12, b.get_y() + b.get_height() / 2, f"{f['nota_final']:.1f}",
+        ax.text(b.get_width() + 0.12, b.get_y() + b.get_height() / 2, f"{f[campo]:.1f}",
                 va='center', fontsize=8, color=TEXTO)
     ax.set_xlim(0, 10.8)
     ax.set_xlabel('Nota final (0–10)')
     ax.grid(axis='y', visible=False)
-    ax.set_title('Nota final por estudiante (color = grupo)')
+    ax.set_title(titulo)
     return png(fig)
 
 
@@ -680,7 +731,12 @@ def tabla_html(filas: list[dict], columnas: list[tuple[str, str]]) -> str:
 
 def informe(ruta, filas, filas_tarea, tareas, creditos, puntos, por_login, ajustes, avisos, ajenos):
     plt = preparar_matplotlib()
+    escalado = ajustes.get('escalar')
     graficos = [('Notas', grafico_notas(plt, filas)),
+                ('Notas escaladas', grafico_notas(
+                    plt, filas, 'nota_final_escalada',
+                    'Nota final escalada: la más alta ' + ('de la clase' if escalado == 'clase' else 'de cada grupo')
+                    + ' = 10') if escalado else None),
                 ('Aportaciones', grafico_actividad(plt, filas, puntos)),
                 ('Por tarea', grafico_mapa(plt, filas, filas_tarea, tareas) if tareas else None),
                 ('Evolución', grafico_diario(plt, creditos, puntos, tareas, por_login))]
@@ -692,6 +748,8 @@ def informe(ruta, filas, filas_tarea, tareas, creditos, puntos, por_login, ajust
                  ('aportacion_pct', '% del grupo'), ('nota_actividad', 'Nota actividad'),
                  ('nota_tests', 'Nota tests')]
     columnas += [(f'nota_{t.numero}', t.etiqueta) for t in tareas] + [('nota_final', 'Nota final')]
+    if escalado:
+        columnas += [(f'{c}_escalada', f'{n} escalada') for c, n in ESCALABLES]
 
     tabla_tareas = tabla_html([{'numero': t.numero, 'titulo': t.titulo, 'horas': t.horas,
                                 'planteamiento': f'{t.planteamiento:%d/%m/%Y}',
@@ -726,7 +784,8 @@ generado el {datetime.now(ZONA):%d/%m/%Y %H:%M}</p>
 <div class="nota"><strong>Cómo se calcula.</strong> Puntos por evento: {html.escape(pesos)}.
 La integración de un PR puntúa a quien lo integra y a su autor. Nota de actividad de una tarea =
 10 × (puntos propios / puntos del grupo) × nº de miembros, hasta 10.
-{html.escape(ajustes['texto_tests'])} La nota final es la media de las tareas ponderada por sus horas.</div>
+{html.escape(ajustes['texto_tests'])} La nota final es la media de las tareas ponderada por sus horas.
+{html.escape(ajustes.get('texto_escalado', ''))}</div>
 
 {figuras}
 
@@ -773,6 +832,9 @@ def main() -> None:
                    help='cuenta también los commits de cada PR, consultando la API de GitHub')
     p.add_argument('--token', help='token para --commits (por defecto, GITHUB_TOKEN o el de "gh auth token")')
     p.add_argument('--salida', type=Path, default=Path('informe_desempeno'), help='carpeta de resultados')
+    p.add_argument('--escalar', nargs='?', const='clase', choices=['clase', 'grupo'],
+                   help='añade las notas escaladas para que la más alta sea un 10: de toda la clase '
+                        '(por defecto, si se pone sin valor) o de cada grupo')
     p.add_argument('--csv-sep', default=';', choices=[';', ','],
                    help='separador de los CSV: ";" con coma decimal, para Excel en español (por defecto), o ","')
     a = p.parse_args()
@@ -825,6 +887,8 @@ def main() -> None:
 
     filas, filas_tarea, tareas_usadas = calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, a.peso_tests)
 
+    if a.escalar:
+        escalar(filas, a.escalar)
     sin_grupo = [f['usuario_github'] for f in filas if f['grupo'] == '?']
     if sin_grupo:
         avisos.append(f'Sin actividad ni grupo conocido: {", ".join(sin_grupo)}. Añade la columna grupo '
@@ -846,7 +910,11 @@ def main() -> None:
                    if notas_tests else 'No se han usado notas de tests: la nota es solo de actividad.')
     org = patron.pattern.strip('^').split('/')[0] if '/' in patron.pattern else 'GitHub'
     informe(a.salida / 'informe.html', filas, filas_tarea, tareas_usadas, creditos, puntos,
-            estudiantes, {'org': org, 'periodo': periodo, 'texto_tests': texto_tests}, avisos, ajenos)
+            estudiantes, {'org': org, 'periodo': periodo, 'texto_tests': texto_tests,
+                          'escalar': a.escalar,
+                          'texto_escalado': ('Las notas escaladas multiplican cada nota para que la más alta '
+                                             + ('de la clase' if a.escalar == 'clase' else 'de cada grupo')
+                                             + ' sea un 10.') if a.escalar else ''}, avisos, ajenos)
 
     print(f'{len(creditos)} eventos atribuidos, {len(filas)} estudiantes, {len(tareas_usadas)} tareas ({periodo}).')
     for aviso in avisos:

@@ -1,6 +1,6 @@
 # Corrección automática de los _pull requests_ (profesorado)
 
-Herramientas para corregir automáticamente los _pull requests_ del alumnado y reunir sus resultados en una hoja de calificaciones.
+Herramientas para corregir automáticamente los ejercicios del alumnado y reunir sus resultados en hojas de calificaciones: los ejercicios de PHP sin _framework_ de los Bloques 2 a 4 (ver "Corregir los ejercicios de _vanilla_php_") y los _pull requests_ del _ePortfolio_ a partir del Bloque 5.
 
 **Desde 5.5, se corrigen los ejercicios del _ePortfolio_**: los _pull requests_ que cada alumno abre en el repositorio de _ePortfolio_ de su grupo (por ejemplo, `2DAW-CarlosIII/eportfolio_g1`) para resolver los _issues_ de [`ejercicios-laravel/issues/`](../ejercicios-laravel/issues/). El docente va generando las soluciones de los ejercicios del REA en _marcapersonalfp_ (`marcapersonalfp2627`), donde el alumnado ya no abre _pull requests_. Hasta 5.4, el flujo se aplicó a ese repositorio, y `recoger_notas.py` sigue leyendo sus resultados (ver "Los resultados de _marcapersonalfp_").
 
@@ -9,7 +9,8 @@ Herramientas para corregir automáticamente los _pull requests_ del alumnado y r
 | [`correccion.yml`](./correccion.yml) | Flujo de _GitHub Actions_ que ejecuta los tests de cada _pull request_ |
 | [`recoger_notas.py`](./recoger_notas.py) | Script que reúne los resultados de uno o varios repositorios en dos CSV |
 | [`desempeno_github.py`](./desempeno_github.py) | Script que mide la aportación de cada alumno al repositorio de su grupo, a partir del registro de auditoría de la organización |
-| [`alumnos.example.csv`](./alumnos.example.csv) | Ejemplo de la relación entre usuarios de _GitHub_, alumnos y grupos, que usan los dos _scripts_ |
+| [`corregir_vanilla.py`](./corregir_vanilla.py) | Script que corrige los ejercicios de los Bloques 2 a 4 en el repositorio _vanilla_php_ de cada alumno, con los tests de [`ejercicios-vanilla/tests/`](../ejercicios-vanilla/tests/) |
+| [`alumnos.example.csv`](./alumnos.example.csv) | Ejemplo de la relación entre usuarios de _GitHub_, alumnos y grupos, que usan los tres _scripts_ |
 
 ## Qué hace el flujo
 
@@ -159,6 +160,8 @@ Es una estimación, no una calificación automática: revisa `eventos_atribuidos
 | `--exclude` | Las cuentas que no se cuentan, como la del profesorado (separadas por comas o repitiendo la opción) |
 | `--commits` | Cuenta también los _commits_ de cada _pull request_, consultando la API de _GitHub_ con el _token_ de `gh auth token` o de `--token` |
 | `--pesos-eventos pesos.toml` | Otros puntos por tipo de evento (por ejemplo, `revision = 3`) |
+| `--escalar` | Añade las notas **escaladas**: cada nota (actividad, tests y final) se multiplica para que la más alta de la clase sea un 10. Con `--escalar grupo`, la más alta de cada grupo. Como la nota de actividad ya tiene un máximo de 10, solo cambia algo si nadie lo alcanza |
+| `--planificador` | La ruta de `planificar_eportfolio.py`, si no está junto a `planificacion.toml` |
 | `--repos` | La expresión regular de los repositorios de grupo. Si cambian sus nombres, se cambia aquí |
 | `--salida carpeta` | Dónde se guardan los resultados (por defecto, `informe_desempeno/`) |
 | `--csv-sep` | `;` con coma decimal, para _Excel_ en español (por defecto), o `,` |
@@ -167,9 +170,82 @@ Es una estimación, no una calificación automática: revisa `eventos_atribuidos
 
 | Fichero | Contenido |
 |---|---|
-| `desempeno_estudiantes.csv` | Una fila por alumno: cuántos eventos de cada tipo, su parte del grupo, la nota de cada tarea y la final |
+| `desempeno_estudiantes.csv` | Una fila por alumno: cuántos eventos de cada tipo, su parte del grupo, la nota de cada tarea y la final y, con `--escalar`, las notas escaladas |
 | `desempeno_por_tarea.csv` | Una fila por alumno y tarea, con sus puntos, los del grupo y sus notas |
 | `eventos_atribuidos.csv` | Cada evento contado: a quién, qué tarea y cuántos puntos. Sirve para revisar la nota |
 | `informe.html` | El informe, en un único fichero: notas, aportaciones por tipo, notas por tarea y actividad diaria de cada grupo |
 
 El registro exportado y los resultados contienen datos personales: guárdalos fuera del repositorio.
+
+La lista completa de opciones, con sus valores por defecto, está al principio del _script_ y en `python3 desempeno_github.py --help`.
+
+## Corregir los ejercicios de _vanilla_php_
+
+En los Bloques 2 a 4, cada alumno resuelve los ejercicios de PHP sin _framework_ en un repositorio propio, `https://github.com/<usuario>/vanilla_php`, con una carpeta `tests/` que debería ser una copia de [`ejercicios-vanilla/tests/`](../ejercicios-vanilla/tests/) (ver [§11 de la preparación del entorno](../../00_instalacionEntorno.md#11-proyecto-vanilla_php-y-phpunit-bloques-2-a-4)). [`corregir_vanilla.py`](./corregir_vanilla.py) los corrige todos a la vez, con los mismos tests y el mismo entorno de _Laradock_ que en clase.
+
+Aquí no hay _GitHub Actions_: los tests hacen peticiones HTTP a `http://nginx/`, así que necesitan el entorno de _Docker_ (`nginx`, `php-fpm` y `workspace`), y la corrección tiene que respetar una fecha de entrega.
+
+### Ejecutarlo
+
+Desde la máquina virtual del docente, con _Laradock_ en `~/Documentos/laravel/laradock`, `gh` identificado ([§12](../../00_instalacionEntorno.md#12-github-cli-gh)) y Python 3.11 o posterior con `matplotlib`:
+
+1. Levanta los contenedores: `docker compose up -d nginx php-fpm workspace`, desde la carpeta de _Laradock_.
+2. Usa el mismo `alumnos.csv` que con los otros _scripts_ (el grupo no se usa). Si un alumno tiene el repositorio con un nombre que el _script_ no encuentra, añade una columna `repo` con ese nombre.
+3. Prueba primero con un alumno y, si todo va bien, con todos:
+
+    ```bash
+    python3 corregir_vanilla.py --estudiantes alumnos.csv --plazo 2026-11-03 --solo usuario-de-un-alumno
+    python3 corregir_vanilla.py --estudiantes alumnos.csv --plazo 2026-11-03 --exclude tu-usuario-de-github
+    ```
+
+`--plazo` es el **primer día fuera de plazo**: cuenta lo confirmado antes de las 00:00 de ese día, hora de Madrid. Cámbialo cada curso.
+
+### Qué hace
+
+Con cada alumno de `alumnos.csv`:
+
+1. **Busca su repositorio.** Si tiene uno llamado `vanilla_php`, ese. Si no, el que tenga «vanilla» en el nombre (sin distinguir mayúsculas) y se creara entre el 1 de septiembre y el 31 de octubre del curso; si hay varios, el que se actualizó por última vez, y lo indica en `observaciones`. Lo clona, o lo actualiza, en `~/Documentos/laravel/correccion_vanilla/repos/`.
+2. **Toma dos versiones**: la del último _commit_ anterior al plazo y la última.
+3. **Prepara cada versión** en `correccion_vanilla/alumnos/<usuario>/`: sustituye su carpeta `tests/` por la del REA, sin RA4_3 (Xdebug depende de la máquina del alumno, no de su código), y anota en `tests_modificados` los tests que el alumno había cambiado.
+4. **Ejecuta PHPUnit** en el contenedor `workspace`, después de cambiar el `root` de `laradock/nginx/sites/default.conf` para que `http://nginx/` sirva el `public/` de ese alumno. Al terminar, o si lo interrumpes con Ctrl+C, deja `default.conf` como estaba. Si un error fatal detiene PHPUnit, repite por separado los ejercicios que faltan. La primera vez instala PHPUnit 11 en `correccion_vanilla/_phpunit/` con el _Composer_ del contenedor.
+
+**Seguridad.** El código del alumnado se ejecuta dentro de los contenedores, que tienen montada toda la carpeta `~/Documentos/laravel`. Haz la corrección en una máquina virtual que no guarde nada importante.
+
+### Cómo puntúa
+
+1. **Cada ejercicio**: tests superados ÷ tests del ejercicio × 10, con su mejor versión.
+2. **Cada RA** (RA2, RA3 y RA4): la media de sus ejercicios.
+3. **El retraso solo cuenta en RA4** (`--plazo-en`). A la nota de RA4 se le resta 1 punto (`--penalizacion`) por cada semana o fracción de retraso del ejercicio que más se retrasó, contado desde el último _commit_ que cambió sus ficheros. Si la media de lo entregado en plazo es mayor, cuenta esa. En RA2 y RA3 cuenta la última versión, sin penalización.
+4. **La media final**: la de los RA, cada uno con el peso de su número de ejercicios.
+
+Las fechas son las de los _commits_, que pone el equipo de cada alumno.
+
+### Opciones
+
+| Opción | Para qué |
+|---|---|
+| `--estudiantes alumnos.csv` | La relación de alumnos: `usuario_github`, `alumno` y, opcionalmente, `repo`. Obligatoria |
+| `--plazo AAAA-MM-DD` | El primer día fuera de plazo. Obligatoria |
+| `--plazo-en RA4` | Los RA con plazo y penalización (por defecto, RA4); se puede repetir |
+| `--penalizacion 1` | Los puntos que se restan a la nota del RA por semana o fracción de retraso |
+| `--excluir RA3_7` | Un ejercicio que no se corrige, además de RA4_3; se puede repetir |
+| `--reubicar` | Si un fichero que buscan los tests está en una subcarpeta (`public/RA2/RA2_holaMundo.php`), lo copia a `public/` o `src/` antes de ejecutarlos. Sin esta opción, esos ficheros no cuentan, pero se indican en `observaciones` |
+| `--solo` y `--exclude` | Los usuarios que se corrigen, o los que no (separados por comas o repitiendo la opción) |
+| `--nombre-repo`, `--creado-desde` y `--creado-hasta` | Cómo se busca el repositorio: lo que debe contener su nombre (`vanilla`) y entre qué fechas se creó (1 de septiembre y 31 de octubre del curso) |
+| `--tests-rea` | Otra carpeta de tests. Por defecto, [`ejercicios-vanilla/tests/`](../ejercicios-vanilla/tests/) de este repositorio |
+| `--laradock` y `--trabajo` | La carpeta de _Laradock_ (`~/Documentos/laravel/laradock`) y la subcarpeta de trabajo (`correccion_vanilla`) |
+| `--tiempo 300` | Los segundos máximos de cada ejecución de PHPUnit |
+| `--salida carpeta` | Dónde se guardan los resultados (por defecto, `informe_vanilla/`) |
+| `--csv-sep` | `;` con coma decimal, para _Excel_ en español (por defecto), o `,` |
+
+La lista completa, con sus valores por defecto, está al principio del _script_ y en `python3 corregir_vanilla.py --help`.
+
+### Resultados
+
+| Fichero | Contenido |
+|---|---|
+| `correccion_vanilla.csv` | Una fila por alumno: su repositorio, los _commits_ evaluados, la nota de cada ejercicio, las semanas de retraso de RA4, la nota de cada RA y la media, los tests que había cambiado y las observaciones |
+| `correccion_vanilla_detalle.csv` | Una fila por alumno y ejercicio: tests superados en plazo y en la última versión, fecha del último cambio, semanas de retraso, nota y nombre de los tests que fallan |
+| `informe_vanilla.html` | El informe, en un único fichero: notas de cada RA, mapa de notas por ejercicio, alumnos que superan cada ejercicio y tablas |
+
+Para comprobar un resultado, ejecuta los tests a mano en el repositorio del alumno (`docker compose exec --workdir /var/www/vanilla_php workspace vendor/bin/phpunit`) y compara: el _script_ usa lo que hay en _GitHub_, no los cambios sin confirmar, y los tests del REA, no los del alumno.
