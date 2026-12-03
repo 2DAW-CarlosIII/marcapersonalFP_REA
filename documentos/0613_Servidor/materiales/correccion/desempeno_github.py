@@ -16,15 +16,23 @@ Cómo se puntúa
 1. Cada evento suma puntos a quien lo hace (PR creado, revisión, merge...) y, en el caso de la
    integración de un PR, también a su autor. Los puntos de cada tipo se cambian con
    --pesos-eventos.
-2. Cada PR se asigna a una tarea por el código RAx_y de su título (RA5_6 → apartado 5.6); si no
-   lo tiene, por la fecha de creación del PR. Los eventos sin PR van por su fecha.
+2. Cada PR se asigna a una tarea por su contenido antes que por su fecha. Por este orden: la
+   asignación manual de --tareas-prs; el código RAx_y (sin distinguir mayúsculas) de su rama en
+   el notas_detalle.csv de --tests; el de su título; el de su rama según GitHub (con gh); y, si
+   no hay código, la fecha de creación. El día en que acaba una tarea y empieza la siguiente
+   cuenta para la que acaba. Los eventos sin PR van por su fecha.
 3. Nota de actividad de una tarea = 10 × (puntos del estudiante / puntos de su grupo) × nº de
    miembros del grupo, con un máximo de 10. Quien aporta su parte proporcional (o más) saca 10.
 4. Nota de tests de una tarea (si se pasa --tests) = media de las notas de los PR de los que
    el estudiante es autor en esa tarea; sin PR propio, 0. --tests admite tal cual el
    notas_detalle.csv de recoger_notas.py.
 5. Nota de la tarea = peso_tests × tests + (1 − peso_tests) × actividad (solo actividad si
-   esa tarea no tiene notas de tests). Nota final = media de las tareas ponderada por sus horas.
+   esa tarea no tiene notas de tests). Si parte de los puntos del estudiante en esa tarea llegó
+   después de la fecha límite (el mismo día está en plazo), se resta hasta un 10 %
+   (--penalizacion-retraso), en proporción a esa parte.
+6. Nota final = media de las tareas ponderada por sus horas. Solo se evalúan las tareas con
+   actividad de algún estudiante y cuya fecha límite ha llegado en la fecha de corte (--to, o
+   hoy); las que siguen en curso, con --incluir-en-curso.
 
 Uso
 ---
@@ -49,6 +57,9 @@ Opciones (entre paréntesis, el valor por defecto):
                              (sobre 10, o con columna maximo)
     --repos REGEX            repositorios de grupo; el primer paréntesis captura el número del
                              grupo (^2DAW-CarlosIII/eportfolio_g(\\d+)$)
+    --tareas-prs CSV         la tarea de los PR que no se asignan bien solos: pull_request_url (o
+                             repo + numero) y tarea (5.7, 5.4.1, RA5_7, 7 o "Bloque 7")
+    --sin-api                no pregunta a GitHub la rama de los PR sin código en el título
 
   Qué se cuenta
     --exclude USUARIOS       cuentas que no se tienen en cuenta (se puede repetir o separar por comas)
@@ -62,6 +73,10 @@ Opciones (entre paréntesis, el valor por defecto):
 
   Notas y resultados
     --peso-tests PESO        peso de los tests en la nota de cada tarea, de 0 a 1 (0.6)
+    --penalizacion-retraso P parte de la nota de una tarea que se resta si todo lo del estudiante
+                             llega después de la fecha límite; si llega una parte, en proporción (0.10)
+    --incluir-en-curso       evalúa también las tareas cuya fecha límite no ha pasado en la fecha de
+                             corte (--to, o hoy)
     --escalar [clase|grupo]  añade las notas escaladas: cada nota se multiplica para que la más alta
                              sea un 10, en toda la clase (si se pone sin valor) o dentro de cada grupo
     --salida CARPETA         carpeta de los CSV y el informe (informe_desempeno)
@@ -85,6 +100,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -112,7 +128,8 @@ CONCEPTOS = {
     'otras':               ('Otras acciones',           0.0),
 }
 
-RE_CODIGO = re.compile(r'RA\s*(\d+)(?:[\s_.-]*(\d+))?', re.IGNORECASE)
+# RA5_7, ra5-7, "RA 5.7"... pero no "para 6": la R no puede ir detrás de otra letra.
+RE_CODIGO = re.compile(r'(?<![a-záéíóúñ])RA[\s_.-]*(\d+)(?:[\s_.-]+(\d+))?', re.IGNORECASE)
 RE_PR = re.compile(r'github\.com/([^/]+/[^/]+)/pull/(\d+)')
 
 
@@ -222,6 +239,73 @@ def leer_tests(ruta: Path) -> dict[str, float]:
     return {clave: nota for clave, (_, nota) in notas.items()}
 
 
+def clave_de_fila(fila: dict) -> str | None:
+    """La clave repo#numero de un PR en una fila de CSV (URL, o repo/repositorio + numero/pr)."""
+    url = columna(fila, 'pull_request_url', 'url', 'pr_url')
+    repo = columna(fila, 'repo', 'repositorio')
+    numero = columna(fila, 'numero', 'number', 'pr')
+    if not RE_PR.search(url) and RE_PR.search(numero):
+        url = numero
+    if not RE_PR.search(url) and repo and numero.isdigit():
+        url = f'https://github.com/{repo}/pull/{numero}'
+    m = RE_PR.search(url)
+    return f'{m.group(1).lower()}#{m.group(2)}' if m else None
+
+
+def leer_ramas(ruta: Path) -> dict[str, str]:
+    """PR → nombre de su rama, del notas_detalle.csv de recoger_notas.py (columna rama)."""
+    ramas = {}
+    for fila in leer_csv_flexible(ruta):
+        clave = clave_de_fila(fila)
+        if clave and fila.get('rama'):
+            ramas[clave] = fila['rama']
+    return ramas
+
+
+def leer_tareas_prs(ruta: Path) -> dict[str, str]:
+    """Asignación manual: PR (pull_request_url, o repo + numero) → tarea (5.7, RA5_7 o 6)."""
+    asignacion = {}
+    for fila in leer_csv_flexible(ruta):
+        clave = clave_de_fila(fila)
+        tarea = columna(fila, 'tarea', 'apartado', 'seccion', 'ejercicio')
+        if clave and tarea:
+            asignacion[clave] = tarea
+    return asignacion
+
+
+class RamasAPI:
+    """Pregunta a GitHub (con gh) la rama de un PR, y la guarda en una caché."""
+
+    def __init__(self, cache: Path, activa: bool):
+        self.cache = cache
+        self.datos = json.loads(cache.read_text()) if cache.exists() else {}
+        self.activa = activa and shutil.which('gh') is not None
+        self.consultas = 0
+        self.fallos = 0
+
+    def rama(self, clave: str) -> str:
+        if clave in self.datos or not self.activa:
+            return self.datos.get(clave, '')
+        repo, numero = clave.split('#')
+        r = subprocess.run(['gh', 'api', f'repos/{repo}/pulls/{numero}', '--jq', '.head.ref'],
+                           capture_output=True, text=True)
+        self.consultas += 1
+        if r.returncode != 0:
+            self.fallos += 1
+            if self.fallos >= 3 and self.fallos == self.consultas:
+                print('Aviso: gh no puede consultar los PR (¿gh auth login?); se asignan por título y fecha.',
+                      file=sys.stderr)
+                self.activa = False
+            return ''
+        self.datos[clave] = r.stdout.strip()
+        return self.datos[clave]
+
+    def guardar(self) -> None:
+        if self.consultas:
+            self.cache.parent.mkdir(parents=True, exist_ok=True)
+            self.cache.write_text(json.dumps(self.datos, indent=0))
+
+
 # --------------------------------------------------------------------------------------------
 # Las tareas, desde planificacion.toml
 # --------------------------------------------------------------------------------------------
@@ -272,8 +356,9 @@ def leer_tareas(toml: Path, planificador: Path | None) -> tuple[list[Tarea], lis
     return tareas, avisos
 
 
-def tarea_por_titulo(titulo: str, tareas: list[Tarea]) -> Tarea | None:
-    for m in RE_CODIGO.finditer(titulo or ''):
+def tarea_por_texto(texto: str, tareas: list[Tarea]) -> Tarea | None:
+    """La tarea cuyo código RAx_y aparece en el texto (título, rama...), sin distinguir mayúsculas."""
+    for m in RE_CODIGO.finditer(texto or ''):
         bloque, apartado = m.group(1), m.group(2)
         for codigo in ([f'{bloque}_{apartado}'] if apartado else []) + [bloque]:
             for t in tareas:
@@ -282,13 +367,23 @@ def tarea_por_titulo(titulo: str, tareas: list[Tarea]) -> Tarea | None:
     return None
 
 
+def tarea_manual(valor: str, tareas: list[Tarea]) -> Tarea | None:
+    """5.7, 5.4.1, "Bloque 7", 7 o RA5_7."""
+    valor = valor.strip()
+    for t in tareas:
+        if valor.lower() in (t.numero.lower(), t.etiqueta.lower(), t.numero.split()[-1].lower()):
+            return t
+    return tarea_por_texto(valor if valor.upper().startswith('RA') else f'RA{valor.replace(".", "_")}', tareas)
+
+
 def tarea_por_fecha(dia: date, tareas: list[Tarea]) -> Tarea | None:
-    """La tarea que estaba planteada ese día: desde su planteamiento hasta el de la siguiente."""
-    actual = None
-    for t in sorted(tareas, key=lambda t: t.planteamiento):
-        if t.planteamiento <= dia:
-            actual = t
-    return actual
+    """La tarea en curso ese día. El día en que acaba una y empieza la siguiente cuenta para la
+    que acaba: la entrega en la fecha límite está en plazo."""
+    en_curso = [t for t in tareas if t.planteamiento <= dia <= t.limite]
+    if en_curso:
+        return min(en_curso, key=lambda t: (t.limite, t.orden))
+    anteriores = [t for t in tareas if t.planteamiento <= dia]
+    return max(anteriores, key=lambda t: t.planteamiento) if anteriores else None
 
 
 # --------------------------------------------------------------------------------------------
@@ -330,13 +425,15 @@ class Credito:
     titulo: str = ''
     tarea: Tarea | None = None
     fuera_de_plazo: bool = False
+    origen: str = ''              # cómo se asignó la tarea: manual, rama, título, fecha
 
 
 def es_bot(login: str, evento: dict) -> bool:
     return bool(evento.get('actor_is_bot')) or login.endswith('[bot]')
 
 
-def atribuir(eventos: list[dict], patron: re.Pattern, tareas: list[Tarea]) -> tuple[list[Credito], dict]:
+def atribuir(eventos: list[dict], patron: re.Pattern, tareas: list[Tarea], manual: dict[str, str],
+             ramas: dict[str, str], api: RamasAPI) -> tuple[list[Credito], dict]:
     # 1. Quién es cada id: el log trae "actor" en el original, y además user/reviewer con su id.
     nombres: dict[int, str] = {}
     for e in eventos:
@@ -364,10 +461,22 @@ def atribuir(eventos: list[dict], patron: re.Pattern, tareas: list[Tarea]) -> tu
             pr.setdefault('autor', e['user'])
         if momento and (not pr.get('primero') or momento < pr['primero']):
             pr['primero'] = momento
-    for pr in prs.values():
+    # La tarea de cada PR, por este orden: la asignación manual, el código RAx_y de su rama según
+    # el notas_detalle.csv, el de su título, el de su rama según GitHub y, si no hay código, la
+    # fecha de creación.
+    for clave, pr in prs.items():
         inicio = pr.get('creado') or pr.get('primero')
-        pr['tarea'] = tarea_por_titulo(pr['titulo'], tareas) or (
-            tarea_por_fecha(inicio.date(), tareas) if inicio else None)
+        pr['tarea'], pr['origen'] = None, ''
+        if clave in manual:
+            pr['tarea'], pr['origen'] = tarea_manual(manual[clave], tareas), 'manual'
+        if not pr['tarea']:
+            pr['tarea'], pr['origen'] = tarea_por_texto(ramas.get(clave, ''), tareas), 'rama'
+        if not pr['tarea']:
+            pr['tarea'], pr['origen'] = tarea_por_texto(pr['titulo'], tareas), 'título'
+        if not pr['tarea'] and clave not in ramas and patron.match(pr['url'].split('github.com/')[1].rsplit('/pull/')[0]):
+            pr['tarea'], pr['origen'] = tarea_por_texto(api.rama(clave), tareas), 'rama'
+        if not pr['tarea'] and inicio:
+            pr['tarea'], pr['origen'] = tarea_por_fecha(inicio.date(), tareas), 'fecha'
 
     # 3. Los créditos.
     creditos: list[Credito] = []
@@ -386,7 +495,8 @@ def atribuir(eventos: list[dict], patron: re.Pattern, tareas: list[Tarea]) -> tu
         pr = prs.get(clave_pr, {})
         base = dict(momento=momento, repo=e['repo'], grupo=grupo, accion=accion,
                     pr=pr.get('url', ''), titulo=pr.get('titulo', ''),
-                    tarea=pr.get('tarea') or tarea_por_fecha(momento.date(), tareas))
+                    tarea=pr.get('tarea') or tarea_por_fecha(momento.date(), tareas),
+                    origen=pr.get('origen') if pr.get('tarea') else 'fecha')
 
         if accion == 'pull_request.create_review_request':
             # Una solicitud a varios revisores genera un evento por revisor: se cuenta una vez.
@@ -463,7 +573,8 @@ def commits_por_api(prs: dict, patron: re.Pattern, token: str, cache: Path) -> l
 # El cálculo
 # --------------------------------------------------------------------------------------------
 
-def calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, peso_tests):
+def calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, peso_tests, penalizacion,
+             corte, incluir_en_curso):
     por_login = {e.login.lower(): e for e in estudiantes.values()}
     # El grupo de cada estudiante: el del CSV o, si no lo trae, donde más actividad tiene.
     actividad_grupo = defaultdict(Counter)
@@ -474,24 +585,32 @@ def calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, peso_tests
             est.grupo = actividad_grupo[clave].most_common(1)[0][0] if actividad_grupo[clave] else '?'
     miembros = Counter(e.grupo for e in por_login.values())
 
-    tareas_usadas = sorted({c.tarea.orden for c in creditos if c.tarea})
-    tareas_usadas = [t for t in tareas if t.orden in tareas_usadas]
+    # Se evalúan las tareas con actividad de algún estudiante. No se evalúan las que siguen en
+    # curso en la fecha de corte (salvo --incluir-en-curso): su nota aún no significa nada.
+    con_actividad = {c.tarea.orden for c in creditos
+                     if c.tarea and c.login.lower() in por_login and puntos.get(c.concepto, 0) > 0}
+    en_curso = [t for t in tareas if t.orden in con_actividad and t.limite > corte]
+    tareas_usadas = [t for t in tareas if t.orden in con_actividad
+                     and (incluir_en_curso or t.limite <= corte)]
 
     cuentas = defaultdict(Counter)            # login → concepto → nº
     pts = defaultdict(float)                  # (login, tarea) → puntos
     pts_grupo = defaultdict(float)            # (grupo, tarea) → puntos
+    pts_tarde = defaultdict(float)            # (login, tarea) → puntos fuera de plazo
     tarde = Counter()
     for c in creditos:
         clave = c.login.lower()
         if clave not in por_login:
             continue
         cuentas[clave][c.concepto] += 1
-        if c.fuera_de_plazo and c.concepto == 'pr_creado':
+        if c.fuera_de_plazo and puntos.get(c.concepto, 0) > 0:
             tarde[clave] += 1
         if c.tarea and c.grupo == por_login[clave].grupo:
             p = puntos.get(c.concepto, 0.0)
             pts[clave, c.tarea.orden] += p
             pts_grupo[c.grupo, c.tarea.orden] += p
+            if c.fuera_de_plazo:
+                pts_tarde[clave, c.tarea.orden] += p
 
     # Notas de tests: media de los PR propios de cada tarea.
     tests_est = defaultdict(list)
@@ -518,6 +637,9 @@ def calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, peso_tests
             hay_tests = t.orden in tareas_con_tests[est.grupo]
             nota_tests = (sum(lista) / len(lista) if lista else 0.0) if hay_tests else None
             nota = (peso_tests * nota_tests + (1 - peso_tests) * nota_act) if hay_tests else nota_act
+            # Retraso: se resta el porcentaje en proporción a la parte de sus puntos que llegó tarde.
+            parte_tarde = pts_tarde[clave, t.orden] / propio if propio else 0.0
+            nota *= 1 - penalizacion * parte_tarde
             suma += nota * t.horas
             horas += t.horas
             detalle[t.orden] = nota
@@ -525,12 +647,14 @@ def calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, peso_tests
                 'grupo': est.grupo, 'alumno': est.nombre, 'usuario_github': est.login,
                 'tarea': t.numero, 'titulo_tarea': t.titulo, 'horas': t.horas,
                 'puntos': propio, 'puntos_grupo': total, 'aportacion_pct': 100 * cuota,
+                'puntos_fuera_de_plazo': pts_tarde[clave, t.orden],
+                'penalizacion_pct': 100 * penalizacion * parte_tarde,
                 'nota_actividad': nota_act, 'nota_tests': nota_tests, 'nota_tarea': nota})
         fila = {'grupo': est.grupo, 'alumno': est.nombre, 'usuario_github': est.login,
                 'miembros_grupo': n}
         for concepto, (nombre, _) in CONCEPTOS.items():
             fila[concepto] = cuentas[clave][concepto]
-        fila['pr_fuera_de_plazo'] = tarde[clave]
+        fila['acciones_fuera_de_plazo'] = tarde[clave]
         fila['puntos'] = sum(pts[clave, t.orden] for t in tareas_usadas)
         total_g = sum(pts_grupo[est.grupo, t.orden] for t in tareas_usadas)
         fila['aportacion_pct'] = 100 * fila['puntos'] / total_g if total_g else 0.0
@@ -544,7 +668,7 @@ def calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, peso_tests
             fila[f'nota_{t.numero}'] = detalle[t.orden]
         fila['nota_final'] = suma / horas if horas else 0.0
         filas.append(fila)
-    return filas, filas_tarea, tareas_usadas
+    return filas, filas_tarea, tareas_usadas, en_curso if not incluir_en_curso else []
 
 
 ESCALABLES = [('nota_actividad', 'Nota actividad'), ('nota_tests', 'Nota tests'), ('nota_final', 'Nota final')]
@@ -744,7 +868,7 @@ def informe(ruta, filas, filas_tarea, tareas, creditos, puntos, por_login, ajust
 
     columnas = [('grupo', 'Grupo'), ('alumno', 'Alumno'), ('usuario_github', 'Usuario')]
     columnas += [(c, n) for c, (n, _) in CONCEPTOS.items() if any(f[c] for f in filas)]
-    columnas += [('pr_fuera_de_plazo', 'PR fuera de plazo'), ('puntos', 'Puntos'),
+    columnas += [('acciones_fuera_de_plazo', 'Acciones fuera de plazo'), ('puntos', 'Puntos'),
                  ('aportacion_pct', '% del grupo'), ('nota_actividad', 'Nota actividad'),
                  ('nota_tests', 'Nota tests')]
     columnas += [(f'nota_{t.numero}', t.etiqueta) for t in tareas] + [('nota_final', 'Nota final')]
@@ -828,6 +952,14 @@ def main() -> None:
     p.add_argument('--repos', default=r'^2DAW-CarlosIII/eportfolio_g(\d+)$',
                    help='expresión regular de los repositorios de grupo; el grupo 1 captura su número')
     p.add_argument('--pesos-eventos', type=Path, help='TOML con los puntos de cada concepto (p. ej. revision = 3)')
+    p.add_argument('--tareas-prs', type=Path,
+                   help='CSV con la tarea de los PR que no se asignan bien solos: pull_request_url (o repo + numero) y tarea')
+    p.add_argument('--sin-api', action='store_true',
+                   help='no pregunta a GitHub (gh) la rama de los PR sin código RAx_y en el título')
+    p.add_argument('--penalizacion-retraso', type=float, default=0.10,
+                   help='parte de la nota de una tarea que se resta si todo llega tarde (0.10 = 10 %%)')
+    p.add_argument('--incluir-en-curso', action='store_true',
+                   help='evalúa también las tareas cuya fecha límite es posterior a la de corte (--to u hoy)')
     p.add_argument('--commits', action='store_true',
                    help='cuenta también los commits de cada PR, consultando la API de GitHub')
     p.add_argument('--token', help='token para --commits (por defecto, GITHUB_TOKEN o el de "gh auth token")')
@@ -841,6 +973,8 @@ def main() -> None:
 
     if not 0 <= a.peso_tests <= 1:
         sys.exit('Error: --peso-tests debe estar entre 0 y 1.')
+    if not 0 <= a.penalizacion_retraso <= 1:
+        sys.exit('Error: --penalizacion-retraso debe estar entre 0 y 1.')
     excluidos = {u.strip().lower().lstrip('@') for grupo in a.exclude for u in grupo.split(',') if u.strip()}
     patron = re.compile(a.repos)
     puntos = {c: p for c, (_, p) in CONCEPTOS.items()}
@@ -855,7 +989,20 @@ def main() -> None:
     eventos = leer_log(a.log)
     estudiantes = {k: v for k, v in leer_estudiantes(a.estudiantes).items() if k not in excluidos}
     tareas, avisos = leer_tareas(a.planificacion, a.planificador)
-    creditos, prs = atribuir(eventos, patron, tareas)
+    manual = leer_tareas_prs(a.tareas_prs) if a.tareas_prs else {}
+    ramas = leer_ramas(a.tests) if a.tests else {}
+    api = RamasAPI(a.salida / 'cache_ramas.json', not a.sin_api)
+    creditos, prs = atribuir(eventos, patron, tareas, manual, ramas, api)
+    api.guardar()
+    if manual:
+        sin_tarea_manual = [k for k, v in manual.items() if not tarea_manual(v, tareas)]
+        if sin_tarea_manual:
+            avisos.append(f'En {a.tareas_prs.name} hay tareas que no están en la planificación: '
+                          + ', '.join(f'{k} → {manual[k]}' for k in sin_tarea_manual))
+    por_fecha = sorted(pr['url'] for pr in prs.values() if pr.get('origen') == 'fecha')
+    if por_fecha:
+        avisos.append(f'{len(por_fecha)} PR sin código RAx_y en la rama ni en el título se han asignado por su '
+                      'fecha de creación (revísalos en eventos_atribuidos.csv o asígnalos con --tareas-prs).')
 
     if a.commits:
         token = a.token or os.environ.get('GITHUB_TOKEN') or token_de_gh()
@@ -867,7 +1014,8 @@ def main() -> None:
             grupo = m.group(1) if m and m.groups() else repo
             creditos.append(Credito(momento, login, 'commit', repo, grupo, 'commit',
                                     prs[clave]['url'], prs[clave]['titulo'], prs[clave].get('tarea'),
-                                    bool(prs[clave].get('tarea') and momento.date() > prs[clave]['tarea'].limite)))
+                                    bool(prs[clave].get('tarea') and momento.date() > prs[clave]['tarea'].limite),
+                                    prs[clave].get('origen', '')))
 
     # Periodo y exclusiones.
     creditos = [c for c in creditos if c.login.lower() not in excluidos
@@ -885,7 +1033,14 @@ def main() -> None:
     if sin_tarea:
         avisos.append(f'{len(sin_tarea)} PR con nota de tests no aparecen en el log del periodo y no se han usado.')
 
-    filas, filas_tarea, tareas_usadas = calcular(creditos, estudiantes, tareas, puntos, notas_tests, prs, a.peso_tests)
+    corte = a.hasta or datetime.now(ZONA).date()
+    filas, filas_tarea, tareas_usadas, en_curso = calcular(
+        creditos, estudiantes, tareas, puntos, notas_tests, prs, a.peso_tests,
+        a.penalizacion_retraso, corte, a.incluir_en_curso)
+    if en_curso:
+        avisos.append('No se evalúan las tareas que siguen en curso el ' + f'{corte:%d/%m/%Y}: '
+                      + ', '.join(f'{t.numero} (hasta el {t.limite:%d/%m})' for t in en_curso)
+                      + '. Para incluirlas, usa --incluir-en-curso.')
 
     if a.escalar:
         escalar(filas, a.escalar)
@@ -900,7 +1055,8 @@ def main() -> None:
         'fecha': f'{c.momento:%Y-%m-%d %H:%M:%S}', 'grupo': c.grupo, 'usuario_github': c.login,
         'estudiante': 'sí' if c.login.lower() in estudiantes else 'no', 'accion': c.accion,
         'concepto': c.concepto, 'puntos': puntos.get(c.concepto, 0.0),
-        'tarea': c.tarea.numero if c.tarea else '', 'fuera_de_plazo': 'sí' if c.fuera_de_plazo else '',
+        'tarea': c.tarea.numero if c.tarea else '', 'tarea_segun': c.origen,
+        'fuera_de_plazo': 'sí' if c.fuera_de_plazo else '',
         'pull_request': c.pr, 'titulo_pr': c.titulo} for c in creditos], a.csv_sep)
 
     fechas = [c.momento.date() for c in creditos]
@@ -908,6 +1064,10 @@ def main() -> None:
     texto_tests = (f'Nota de la tarea = {a.peso_tests:g} × tests (media de los PR propios; 0 sin PR) + '
                    f'{1 - a.peso_tests:g} × actividad; si una tarea no tiene tests, solo actividad.'
                    if notas_tests else 'No se han usado notas de tests: la nota es solo de actividad.')
+    if a.penalizacion_retraso:
+        texto_tests += (f' A la nota de cada tarea se le resta hasta un {100 * a.penalizacion_retraso:g} %, en proporción '
+                        'a la parte de los puntos del estudiante que llegó después de la fecha límite '
+                        '(el mismo día de la fecha límite está en plazo).')
     org = patron.pattern.strip('^').split('/')[0] if '/' in patron.pattern else 'GitHub'
     informe(a.salida / 'informe.html', filas, filas_tarea, tareas_usadas, creditos, puntos,
             estudiantes, {'org': org, 'periodo': periodo, 'texto_tests': texto_tests,

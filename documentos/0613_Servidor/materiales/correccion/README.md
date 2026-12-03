@@ -143,10 +143,21 @@ Necesita Python 3.11 o posterior y `matplotlib` (`pip install matplotlib`). Toma
 ### Cómo puntúa
 
 1. **Puntos.** Cada evento suma puntos a quien lo hace: crear un _pull request_ (3), que se integre uno suyo (3), una revisión (2), un comentario de revisión (1), un _merge_ (1), un _push_ (0,5)… Los puntos se cambian con `--pesos-eventos`.
-2. **La tarea.** Cada _pull request_ se asigna a una tarea por el código `RA5_x` de su título y, si no lo tiene, por su fecha de creación.
+2. **La tarea.** Cada _pull request_ se asigna a una tarea por su **contenido** antes que por su fecha. Se busca el código `RAx_y` (sin distinguir mayúsculas: `RA5_7`, `ra5-7`, `Ra5 7`), por este orden:
+    1. en la asignación manual de `--tareas-prs`;
+    2. en su **rama**, según el `notas_detalle.csv` de `--tests`;
+    3. en su **título**;
+    4. en su rama según _GitHub_, que el _script_ consulta con `gh` y guarda en `cache_ramas.json` (`--sin-api` lo evita).
+
+    Si no aparece en ninguno, se usa la **fecha** de creación del _pull request_. El día en que acaba una tarea y empieza la siguiente cuenta para la que acaba. La columna `tarea_segun` de `eventos_atribuidos.csv` dice cómo se asignó cada acción, y el _script_ avisa de cuántos _pull requests_ se han asignado por fecha.
 3. **La nota de actividad** de una tarea es la parte de los puntos del grupo que ha hecho el alumno, multiplicada por el número de miembros: quien aporta su parte proporcional, o más, saca un 10.
 4. **Las notas de los tests.** Con `--tests`, la nota de cada tarea combina las dos: `--peso-tests` (0,6 por defecto) para los tests y el resto para la actividad.
-5. **La nota final** es la media de las tareas, ponderada por sus horas.
+5. **El retraso.** Las acciones posteriores a la fecha límite de su tarea están fuera de plazo; las del mismo día de la fecha límite, no. A la nota de la tarea se le resta hasta un 10 % (`--penalizacion-retraso`), en proporción a la parte de los puntos del alumno que llegó tarde: si llega tarde la mitad, un 5 %.
+6. **La nota final** es la media de las tareas, ponderada por sus horas. Solo cuentan:
+    - las tareas en las que algún alumno tiene actividad: las que se hicieron en otro repositorio (5.1 a 5.4, en _marcapersonalfp_) no dan un 0 a todos;
+    - las tareas cuya fecha límite ha llegado en la fecha de corte (`--to` o, si no se indica, el día en que se ejecuta). Una tarea que acaba de empezar pesaría por todas sus horas con muy poca actividad. El _script_ avisa de las que deja fuera; con `--incluir-en-curso` se evalúan también.
+
+Para que la asignación sea fiable, pasa siempre `--tests notas_detalle.csv`, aunque no quieras usar los tests en la nota (`--peso-tests 0`): así cada _pull request_ va a la tarea de su rama, que es la que exige el flujo de corrección.
 
 Es una estimación, no una calificación automática: revisa `eventos_atribuidos.csv` antes de usarla.
 
@@ -156,7 +167,11 @@ Es una estimación, no una calificación automática: revisa `eventos_atribuidos
 |---|---|
 | `--tests notas_detalle.csv` | Las notas de los tests de cada _pull request_: el `notas_detalle.csv` de `recoger_notas.py`, tal cual. De cada _pull request_ cuenta su propio test (`tipo` igual a `ejercicio`) y, si se corrigió varias veces, la corrección más reciente. También admite un CSV propio con las columnas `pull_request_url` (o `repo` y `numero`) y `nota` |
 | `--peso-tests 0.6` | El peso de los tests en la nota de cada tarea, entre 0 y 1 |
-| `--from` y `--to` | El periodo, en formato `AAAA-MM-DD`, por ejemplo una evaluación |
+| `--from` y `--to` | El periodo, en formato `AAAA-MM-DD`, por ejemplo una evaluación. `--to` es también la fecha de corte para decidir qué tareas han terminado |
+| `--tareas-prs tareas_prs.csv` | La tarea de los _pull requests_ que no se asignan bien solos: columnas `pull_request_url` (o `repo` y `numero`) y `tarea` (`5.7`, `5.4.1`, `RA5_7`, `7` o `Bloque 7`). Tiene prioridad sobre todo lo demás |
+| `--sin-api` | No pregunta a _GitHub_ la rama de los _pull requests_ sin código en el título |
+| `--penalizacion-retraso 0.10` | La parte de la nota de una tarea que se resta si todo lo del alumno llega tarde (0 para no penalizar) |
+| `--incluir-en-curso` | Evalúa también las tareas cuya fecha límite aún no ha llegado |
 | `--exclude` | Las cuentas que no se cuentan, como la del profesorado (separadas por comas o repitiendo la opción) |
 | `--commits` | Cuenta también los _commits_ de cada _pull request_, consultando la API de _GitHub_ con el _token_ de `gh auth token` o de `--token` |
 | `--pesos-eventos pesos.toml` | Otros puntos por tipo de evento (por ejemplo, `revision = 3`) |
@@ -171,8 +186,8 @@ Es una estimación, no una calificación automática: revisa `eventos_atribuidos
 | Fichero | Contenido |
 |---|---|
 | `desempeno_estudiantes.csv` | Una fila por alumno: cuántos eventos de cada tipo, su parte del grupo, la nota de cada tarea y la final y, con `--escalar`, las notas escaladas |
-| `desempeno_por_tarea.csv` | Una fila por alumno y tarea, con sus puntos, los del grupo y sus notas |
-| `eventos_atribuidos.csv` | Cada evento contado: a quién, qué tarea y cuántos puntos. Sirve para revisar la nota |
+| `desempeno_por_tarea.csv` | Una fila por alumno y tarea, con sus puntos, los del grupo, los puntos fuera de plazo, el porcentaje que se resta y sus notas |
+| `eventos_atribuidos.csv` | Cada evento contado: a quién, qué tarea, cómo se asignó (`tarea_segun`: `manual`, `rama`, `título` o `fecha`), si está fuera de plazo y cuántos puntos. Sirve para revisar la nota |
 | `informe.html` | El informe, en un único fichero: notas, aportaciones por tipo, notas por tarea y actividad diaria de cada grupo |
 
 El registro exportado y los resultados contienen datos personales: guárdalos fuera del repositorio.
