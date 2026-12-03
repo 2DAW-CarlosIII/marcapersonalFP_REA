@@ -89,10 +89,33 @@ def comprobar_flujo(repositorio: str) -> None:
               'Revisa quién lo ha cambiado antes de fiarte de sus notas.')
 
 
-def clases_del_junit(xml: bytes) -> dict[str, dict]:
+# Caracteres que XML 1.0 no admite, ni tal cual ni como referencia (&#27; o &#x1b;).
+CARACTERES_INVALIDOS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]')
+REFERENCIAS_INVALIDAS = re.compile(r'&#(?:x0*(?:[0-8bcef]|1[0-9a-f])|0*(?:[0-8]|1[124-9]|2[0-9]|3[01]));', re.IGNORECASE)
+
+
+def xml_valido(xml: bytes) -> str:
+    """El JUnit sin lo que impide leerlo. Los mensajes de los tests fallidos copian a veces la
+    respuesta de la aplicación (una página de error, un fichero binario, colores ANSI de la
+    consola), con caracteres de control o bytes que no son UTF-8. Solo afectan al texto de los
+    mensajes, no al número de tests ni a cuáles fallan."""
+    texto = xml.decode('utf-8', errors='replace')
+    texto = REFERENCIAS_INVALIDAS.sub('', CARACTERES_INVALIDOS.sub('', texto))
+    return re.sub(r'^<\?xml[^>]*\?>', '', texto)   # ET no acepta la declaración de codificación en un str
+
+
+def clases_del_junit(xml: bytes, origen: str = '') -> dict[str, dict]:
     """Por cada clase de test: tests, aprobados y nombres de los fallidos."""
     clases: dict[str, dict] = {}
-    for caso in ET.fromstring(xml).iter('testcase'):
+    try:
+        raiz = ET.fromstring(xml)
+    except ET.ParseError:
+        try:
+            raiz = ET.fromstring(xml_valido(xml))
+        except ET.ParseError as error:
+            print(f'Aviso: no se puede leer {origen or "un JUnit"} ({error}); se omite.', file=sys.stderr)
+            return {}
+    for caso in raiz.iter('testcase'):
         clase = (caso.get('class') or caso.get('classname') or '').replace('.', '\\').split('\\')[-1]
         datos = clases.setdefault(clase, {'tests': 0, 'aprobados': 0, 'fallidos': []})
         datos['tests'] += 1
@@ -142,7 +165,8 @@ def main() -> None:
                 if 'meta.json' not in nombres:
                     continue
                 meta = json.loads(zip_.read('meta.json'))
-                junit = {tipo: clases_del_junit(zip_.read(fichero)) for tipo, fichero in
+                origen = f"del PR #{meta.get('pr')} de {repositorio} (artefacto {artefacto['id']})"
+                junit = {tipo: clases_del_junit(zip_.read(fichero), f'{fichero} {origen}') for tipo, fichero in
                          (('ejercicio', 'resultados.xml'), ('anterior', 'anteriores.xml')) if fichero in nombres}
 
             usuario = meta['autor'].lower()

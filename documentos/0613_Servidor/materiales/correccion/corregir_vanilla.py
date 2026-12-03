@@ -406,7 +406,15 @@ def leer_junit(ruta: Path) -> dict[str, Resultado]:
     try:
         raiz = ET.parse(ruta).getroot()
     except ET.ParseError:
-        return {}
+        # Un mensaje de error con caracteres de control o bytes que no son UTF-8 (la respuesta de
+        # la aplicación copiada en el mensaje) impide leerlo: se quitan y se vuelve a intentar.
+        texto = ruta.read_bytes().decode('utf-8', errors='replace')
+        texto = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]', '', texto)
+        texto = re.sub(r'&#(?:x0*(?:[0-8bcef]|1[0-9a-f])|0*(?:[0-8]|1[124-9]|2[0-9]|3[01]));', '', texto, flags=re.I)
+        try:
+            raiz = ET.fromstring(re.sub(r'^<\?xml[^>]*\?>', '', texto))
+        except ET.ParseError:
+            return {}
     for caso in raiz.iter('testcase'):
         clase = (caso.get('class') or caso.get('classname') or '').split('\\')[-1].split('.')[-1]
         m = RE_EJERCICIO.match(clase)
