@@ -40,6 +40,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
@@ -47,19 +48,32 @@ from pathlib import Path
 FLUJO = '.github/workflows/correccion.yml'
 
 
+ERROR_PASAJERO = re.compile(r'HTTP 5\d\d|timed? ?out|connection reset|EOF', re.IGNORECASE)
+ESPERAS = (5, 15, 45)   # segundos entre reintentos cuando GitHub falla (HTTP 502, 503, 504...)
+
+
 def gh(*argumentos: str, tolerar: bool = False) -> bytes | None:
-    """Ejecuta gh y devuelve su salida; si falla, termina con su mensaje de error (o devuelve None)."""
-    resultado = subprocess.run(['gh', *argumentos], capture_output=True)
-    if resultado.returncode != 0:
-        if tolerar:
-            return None
-        sys.exit(resultado.stderr.decode(errors='replace'))
-    return resultado.stdout
+    """Ejecuta gh y devuelve su salida. Si GitHub falla de forma pasajera (HTTP 5xx, tiempo
+    agotado), lo reintenta. Si falla del todo, termina con su mensaje de error, o devuelve None
+    con tolerar=True."""
+    for intento, espera in enumerate((*ESPERAS, None), 1):
+        resultado = subprocess.run(['gh', *argumentos], capture_output=True)
+        if resultado.returncode == 0:
+            return resultado.stdout
+        error = resultado.stderr.decode(errors='replace').strip()
+        if espera is None or not ERROR_PASAJERO.search(error):
+            break
+        print(f'Aviso: {error.splitlines()[-1] if error else "error"} en gh {argumentos[0]} {argumentos[1]}; '
+              f'reintento {intento} de {len(ESPERAS)} dentro de {espera} s.', file=sys.stderr)
+        time.sleep(espera)
+    if tolerar:
+        return None
+    sys.exit(f'Error en gh {" ".join(argumentos)}:\n{error}')
 
 
 def artefactos(repositorio: str) -> list[dict]:
     """Artefactos 'resultados-pr-…' no caducados, del más antiguo al más reciente."""
-    lineas = gh('api', f'repos/{repositorio}/actions/artifacts', '--paginate',
+    lineas = gh('api', f'repos/{repositorio}/actions/artifacts?per_page=100', '--paginate',
                 '--jq', '.artifacts[] | [.id, .name, .created_at, .expired] | @tsv').decode().splitlines()
     lista = []
     for linea in lineas:
@@ -154,12 +168,17 @@ def main() -> None:
     revisar: dict[str, set[str]] = {}          # usuario → pull requests que tocan .github/
     grupos: dict[str, set[str]] = {}           # usuario → repositorios en los que tiene pull requests
     ejercicios: set[str] = set()
+    no_descargados: list[str] = []            # artefactos que GitHub no ha entregado
 
     for repositorio in opciones.repositorios:
         comprobar_flujo(repositorio)
         sospechosos: dict[int, str] = {}  # pr → ficheros de .github/ que cambia
         for artefacto in artefactos(repositorio):
-            contenido = gh('api', f'repos/{repositorio}/actions/artifacts/{artefacto["id"]}/zip')
+            contenido = gh('api', f'repos/{repositorio}/actions/artifacts/{artefacto["id"]}/zip', tolerar=True)
+            if contenido is None:
+                # Un artefacto que GitHub no entrega no debe impedir recoger los demás.
+                no_descargados.append(f'{repositorio}: {artefacto["nombre"]} (id {artefacto["id"]})')
+                continue
             with zipfile.ZipFile(io.BytesIO(contenido)) as zip_:
                 nombres = zip_.namelist()
                 if 'meta.json' not in nombres:
@@ -229,6 +248,11 @@ def main() -> None:
                                ' '.join(sorted(revisar.get(usuario, set())))])
 
     print(f'{len(detalle)} filas en notas_detalle.csv; {len(resumen)} alumnos con nota en notas_resumen.csv.')
+    if no_descargados:
+        print(f'Aviso: {len(no_descargados)} artefactos no se han podido descargar y sus notas faltan; '
+              'vuelve a ejecutar el script más tarde:', file=sys.stderr)
+        for nombre in no_descargados:
+            print(f'  {nombre}', file=sys.stderr)
 
 
 if __name__ == '__main__':
