@@ -73,15 +73,6 @@ bloque = "Bloque"
 nombre = "marcapersonalfp2627"
 repo = "marcapersonalfp2627"
 referencia = true
-# La tabla de evidencias solo está en el ePortfolio: su sub-issue no va a marcapersonalfp. En 6.1,
-# tampoco el principal (la base de datos eportfolio y la tabla de tareas): en marcapersonalfp, la
-# conexión es el ejercicio 1 del apartado. En 6.3, tampoco el principal (las matrículas, solo del
-# ePortfolio): allí la relación muchos a muchos es la de los participantes de un proyecto. En 6.4,
-# tampoco el principal (matricularse): allí el bloqueo es el de participar en un proyecto.
-omitir_issues = ["RA5_5_recursos.md#1", "RA5_6_validacion.md#1", "RA5_7_usuarios.md#1",
-                 "RA6_1_tablas.md#0", "RA6_1_tablas.md#1", "RA6_2_datos.md#1",
-                 "RA6_3_vinculos.md#0", "RA6_3_vinculos.md#1",
-                 "RA6_4_cambios.md#0", "RA6_4_cambios.md#1"]
 
 [[destinos]]
 nombre = "26_27_Grupo 1"
@@ -171,12 +162,14 @@ horas = 30
   titulo = "Formularios, datos de entrada, validación y redirecciones"
   horas = 4
   issue = "RA5_6_validacion.md"
+  planteamiento = 2026-11-26   # fecha real
 
   [[bloques.apartados]]
   numero = "5.7"
   titulo = "Middleware y control de usuarios con Breeze"
   horas = 4
   issue = "RA5_7_usuarios.md"
+  planteamiento = 2026-11-30   # fecha real
 
   # 5.8 (Proyecto: marcapersonalFP en Laravel. POO y patrones de diseño) no se imparte, por
   # falta de tiempo: el docente facilita su commit. Sin horas ni ejercicio.
@@ -185,7 +178,6 @@ horas = 30
 [[bloques]]
 numero = 6
 titulo = "Acceso a almacenes de datos"
-# 24 h en el PLAN, planificadas sobre 20: cuatro apartados de 4 h (2 de clase y 2 de issue).
 horas = 16
 
   [[bloques.apartados]]
@@ -193,24 +185,28 @@ horas = 16
   titulo = "Conexión a la base de datos, migraciones y Schema Builder"
   horas = 4
   issue = "RA6_1_tablas.md"
+  planteamiento = 2026-12-03   # fecha real
 
   [[bloques.apartados]]
   numero = "6.2"
   titulo = "Modelos Eloquent, seeders y consultas"
   horas = 4
   issue = "RA6_2_datos.md"
+  planteamiento = 2026-12-07   # fecha real
 
   [[bloques.apartados]]
   numero = "6.3"
   titulo = "Relaciones"
   horas = 4
   issue = "RA6_3_vinculos.md"
+  planteamiento = 2026-12-10   # fecha real
 
   [[bloques.apartados]]
   numero = "6.4"
-  titulo = "Altas, cambios y bajas; transacciones y bloqueos"
+  titulo = "RA6_4_cambios.md"
   horas = 4
-  issue = "RA6_4_cambios.md"
+  planteamiento = 2026-12-14   # fecha real
+
 
 [[bloques]]
 numero = 7
